@@ -16,16 +16,16 @@ This file guides future AI agents (and human developers) working on the **AutoSc
 ## Current State
 - ✅ **Phase 1**: Project setup (Compose, dependencies)
 - ✅ **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
-- ✅ **Phase 3**: Floating overlay button (show/hide, drag with position persistence, tap toggle, haptic feedback)
-- 🔄 **Phase 4**: Accessibility Service scroll logic (basic constant-speed `dispatchGesture` implemented, no node finding yet)
-- 🔲 **Phase 5**: Speed & gesture controls
+- ✅ **Phase 3**: Floating overlay button (show/hide, drag with position persistence, tap toggle, haptic feedback, icons)
+- ✅ **Phase 4**: Accessibility Service scroll logic (tuned `dispatchGesture` loop, speed preference wired)
+- ✅ **Phase 5**: Speed controls (DataStore-backed 1–100 integer, editable in MainActivity)
 - 🔲 **Phase 6**: Edge cases and robustness
 - 🔲 **Phase 7**: Permissions & manifest finalization
 - 🔲 **Phase 8**: Testing and polish
 
 ## Key Files
 - `app/src/main/java/im/angry/auto_scroller/MainActivity.kt` - Entry point with Compose UI for enabling service
-- `app/src/main/java/im/angry/auto_scroller/service/AutoScrollAccessibilityService.kt` - Minimal accessibility service (no scroll logic yet)
+- `app/src/main/java/im/angry/auto_scroller/service/AutoScrollAccessibilityService.kt` - Core accessibility service with tuned scroll loop and speed preference
 - `app/src/main/AndroidManifest.xml` - App manifest with service declaration
 - `app/src/main/res/xml/accessibilityservice.xml` - Service configuration
 - `app/build.gradle.kts` - Module build config with Compose enabled
@@ -54,11 +54,11 @@ im.angry.auto_scroller/
 - Service **collects** commands and updates the overlay
 
 ## Key Technical Concepts
-1. **AccessibilityService** - The backbone. Uses `dispatchGesture()` to perform scroll gestures on other apps.
+1. **AccessibilityService** - The backbone. Uses `dispatchGesture()` with tuned parameters (900ms stroke, 1s interval) to perform reliable scroll gestures.
 2. **TYPE_APPLICATION_OVERLAY** - Window type for the floating button (requires `SYSTEM_ALERT_WINDOW`).
 3. **OverlayViewWrapper** - Custom `FrameLayout` implementing `LifecycleOwner`, `ViewModelStoreOwner`, `SavedStateRegistryOwner` so `ComposeView` works inside `WindowManager`.
 4. **Gesture Detection** - Tap to toggle scroll, long-press + drag to reposition (with haptic), drag end saves position.
-5. **Scrollable Node Finding** - Traverses `AccessibilityNodeInfo` tree to find scrollable content.
+5. **Speed Preference** - Integer 1–100 stored in DataStore; each increment = 0.05% of screen height per gesture.
 6. **FloatingButtonController** - Singleton with `StateFlow` (visibility) + `SharedFlow` (commands) for Activity↔Service IPC.
 
 ## Implementation Guidelines

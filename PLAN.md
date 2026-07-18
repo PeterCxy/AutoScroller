@@ -53,12 +53,11 @@ im.angry.auto_scroller/
 ## Current Progress
 - ✅ **Phase 1**: Project setup (Compose, dependencies)
 - ✅ **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
-- ✅ **Phase 3**: Floating overlay button (show/hide, drag, position persistence, service toggle)
-- 🔄 **Phase 4**: Accessibility Service scroll logic (basic constant-speed scrolling via `dispatchGesture`)
-- 🔲 **Phase 5**: Speed & gesture controls
-- 🔲 **Phase 6**: Edge cases and robustness
-- 🔲 **Phase 7**: Permissions & manifest finalization
-- 🔲 **Phase 8**: Testing and polish
+- ✅ **Phase 3**: Floating overlay button (show/hide, drag, position persistence, service toggle, icons)
+- ✅ **Phase 4**: Accessibility Service scroll logic (`dispatchGesture` with tuned parameters, speed preference)
+- 🔲 **Phase 5**: Edge cases and robustness
+- 🔲 **Phase 6**: Permissions & manifest finalization
+- 🔲 **Phase 7**: Testing and polish
 
 ## Detailed Implementation Plan
 
@@ -142,47 +141,31 @@ The service must exist for Android to let the user enable it. But we don't imple
 5. Long-press and drag it around (with haptic feedback)
 6. Tap it to toggle between purple (active) and gray (inactive)
 
-### Phase 4: Accessibility Service Scroll Logic 🔄 IN PROGRESS
+### Phase 4: Accessibility Service Scroll Logic ✅ COMPLETE
 **Files**: `service/AutoScrollAccessibilityService.kt`
 
 **Current Implementation**:
-- [x] Basic constant-speed scrolling via `dispatchGesture()`
-- [x] Uses `GestureDescription` + `Path` to swipe ~1% of screen height every 100ms
+- [x] Constant-speed scrolling via `dispatchGesture()` with tuned parameters
+- [x] Stroke duration: **900ms** (long enough for system to reliably detect swipe)
+- [x] Interval: **1000ms** between gestures
+- [x] Distance: `speed * 0.5f` percent of screen height per gesture (speed 1–100 from preferences)
 - [x] `MutableStateFlow<Boolean> isScrollingActive` exposed by the service
 - [x] Floating button `isActive` flow is wired directly to this state
 - [x] Tap toggles `isScrollingActive.value`
 - [x] Coroutine loop: `while (isActive)` checks `Job.isActive` so rapid toggles cancel old jobs cleanly
-- [ ] No scrollable node finding yet - just swipes in the center of the screen
+- [x] Speed persisted in DataStore and read fresh on every gesture
+- [ ] Future: detect actual scrollable node and prefer `ACTION_SCROLL_FORWARD`/`ACTION_SCROLL_BACKWARD`
 
-**Next Steps**:
-- [ ] Detect actual scrollable node under the floating button or in focus
-- [ ] Prefer `ACTION_SCROLL_FORWARD` / `ACTION_SCROLL_BACKWARD` on the node
-- [ ] Fall back to `dispatchGesture()` if node doesn't support scroll actions
-- [ ] Handle app switching and permission revocation
+### Phase 5: Speed Controls ✅ COMPLETE
+**Files**: `data/PreferencesRepository.kt`, `MainActivity.kt`, `service/AutoScrollAccessibilityService.kt`
 
-### Phase 5: Speed & Gesture Controls
-**Files**: `scrolling/SpeedController.kt`, updates to `overlay/FloatingButtonContent.kt`
-
-**SpeedController**:
-- [ ] Manages current speed multiplier (e.g., 0.5x to 5x)
-- [ ] Maps drag distance to speed multiplier
-- [ ] Persists speed preference
-- [ ] Notifies `ScrollController` of speed changes
-
-**Floating Button Gestures**:
-- [ ] **Tap**: Toggle scroll on/off (now fully functional)
-- [ ] **Long press** (>500ms): Hide/close the floating button
-- [ ] **Horizontal drag**: Adjust scroll speed (left = slower, right = faster)
-- [ ] **Vertical drag**: Adjust scroll direction (up/down) or speed magnitude
-- [ ] Show subtle visual feedback on the button (e.g., text showing "2x")
-- [ ] Use `Animatable` for smooth speed transitions
-- [ ] Add haptic feedback on speed change and toggle
-
-**Direction Detection**:
-- Check `scrollable` node bounds and orientation
-- If `height > width`, default to vertical scroll
-- If `width > height`, default to horizontal scroll
-- Allow user override
+**Current Implementation**:
+- [x] Speed is an integer 1–100 stored in DataStore (`scroll_speed` key)
+- [x] Every increment of 1 = 0.05% of screen height per gesture
+- [x] `MainActivity` shows an `OutlinedTextField` to edit speed when service is enabled and overlay permission granted
+- [x] Input filters to digits only, clamps to 1–100, persists immediately
+- [x] Service reads speed fresh from DataStore on every `dispatchScrollGesture()` call
+- [ ] Future: expose speed adjustment via floating button drag gestures instead of text field
 
 ### Phase 6: Edge Cases & Robustness
 - [ ] Handle app switching - if target app closes or becomes inaccessible, pause scrolling
@@ -219,8 +202,8 @@ The service must exist for Android to let the user enable it. But we don't imple
 1. ~~Phase 1~~: Project setup (Compose, dependencies) ✅
 2. ~~Phase 2~~: MainActivity + Accessibility Service setup flow ✅
 3. ~~Phase 3~~: Floating overlay button ✅
-4. **Phase 4**: Accessibility Service scroll logic (in progress)
-5. **Phase 5**: Speed & gesture controls
+4. ~~~~~Phase 4~~: Accessibility Service scroll logic ✅
+5. ~~~~~Phase 5~~: Speed controls ✅
 6. **Phase 6**: Edge cases and robustness
 7. **Phase 7**: Permissions & manifest finalization
 8. **Phase 8**: Testing and polish
