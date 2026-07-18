@@ -51,8 +51,13 @@ fun FloatingButtonContent(
                         onDragStart?.invoke()
                     },
                     onPress = {
-                        if (!isDragging) {
-                            onToggle()
+                        try {
+                            awaitRelease()
+                            if (!isDragging) {
+                                onToggle()
+                            }
+                        } catch (e: Exception) {
+                            // Gesture was cancelled (e.g. by a long press drag)
                         }
                     }
                 )
