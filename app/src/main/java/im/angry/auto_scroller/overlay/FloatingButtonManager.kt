@@ -4,8 +4,8 @@ import android.content.Context
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.core.view.updateLayoutParams
 
 class FloatingButtonManager(
@@ -14,7 +14,7 @@ class FloatingButtonManager(
     private val onDragStart: () -> Unit,
     private val onDrag: (x: Float, y: Float) -> Unit
 ) {
-    private var composeView: androidx.compose.ui.platform.ComposeView? = null
+    private var overlayView: OverlayViewWrapper? = null
     private var windowManager: WindowManager? = null
     private var isShowing = false
     private var isActive = false
@@ -27,10 +27,17 @@ class FloatingButtonManager(
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         this.windowManager = windowManager
 
-        val composeView = androidx.compose.ui.platform.ComposeView(context)
-        this.composeView = composeView
+        val overlayView = OverlayViewWrapper(context) {
+            // Detached from window: clean up references
+            if (this.overlayView == overlayView) {
+                this.overlayView = null
+                this.windowManager = null
+                isShowing = false
+            }
+        }
+        this.overlayView = overlayView
 
-        composeView.setContent {
+        overlayView.setContent {
             FloatingButtonContent(
                 isActive = isActive,
                 onToggle = onToggle,
@@ -60,31 +67,32 @@ class FloatingButtonManager(
         layoutParams.x = buttonX.toInt()
         layoutParams.y = buttonY.toInt()
 
-        windowManager.addView(composeView, layoutParams)
+        windowManager.addView(overlayView, layoutParams)
+        overlayView.resume()
         isShowing = true
     }
 
     fun hide() {
         if (!isShowing) return
-        composeView?.let {
+        overlayView?.let {
+            it.destroy()
             windowManager?.removeView(it)
-            composeView = null
         }
+        overlayView = null
         windowManager = null
         isShowing = false
     }
 
     fun setActive(active: Boolean) {
         isActive = active
-        // We need to update the ComposeView, but since ComposeView doesn't expose
-        // direct state updates easily, we'll recreate the view or use a state holder.
-        // For now, we'll just track it internally and recreate on next show.
+        // TODO: Update Compose state without recreating the view.
+        // For now, we recreate on next show or use a shared state holder.
     }
 
     fun updatePosition(deltaX: Float, deltaY: Float) {
         buttonX += deltaX
         buttonY += deltaY
-        composeView?.updateLayoutParams<WindowManager.LayoutParams> {
+        overlayView?.updateLayoutParams<WindowManager.LayoutParams> {
             this.x = buttonX.toInt()
             this.y = buttonY.toInt()
         }

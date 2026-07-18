@@ -43,7 +43,8 @@ im.angry.auto_scroller/
 ├── overlay/
 │   ├── FloatingButtonController.kt # Singleton state/command hub
 │   ├── FloatingButtonManager.kt   # WindowManager overlay controller
-│   └── FloatingButtonContent.kt   # Compose UI for floating button
+│   ├── FloatingButtonContent.kt   # Compose UI for floating button
+│   └── OverlayViewWrapper.kt      # LifecycleOwner wrapper for ComposeView in WindowManager
 ├── scrolling/
 │   ├── ScrollController.kt        # Coordinates auto-scrolling
 │   ├── ScrollableNodeFinder.kt    # Finds scrollable nodes
