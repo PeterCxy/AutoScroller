@@ -1,7 +1,6 @@
 package im.angry.auto_scroller.overlay
 
 import im.angry.auto_scroller.data.PreferencesRepository
-import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.os.Vibrator
 import android.view.Gravity
@@ -11,31 +10,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.core.view.updateLayoutParams
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 class FloatingButtonManager(
     private val context: Context,
+    private val scope: CoroutineScope,
+    private val isActive: Flow<Boolean>,
     private val onToggle: () -> Unit
 ) {
     private var overlayView: OverlayViewWrapper? = null
     private var windowManager: WindowManager? = null
     private var isShowing = false
-    private var isActive = false
     private var buttonX = 0f
     private var buttonY = 0f
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val vibrator: Vibrator by lazy {
         context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
     }
 
-    suspend fun show() {
+    fun show() {
         if (isShowing) return
-
-        val savedPosition = PreferencesRepository.getButtonPosition(context).first()
-        buttonX = savedPosition.first.toFloat()
-        buttonY = savedPosition.second.toFloat()
 
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         this.windowManager = windowManager
@@ -109,10 +103,6 @@ class FloatingButtonManager(
         overlayView = null
         windowManager = null
         isShowing = false
-    }
-
-    fun setActive(active: Boolean) {
-        isActive = active
     }
 
     fun isShowing(): Boolean = isShowing

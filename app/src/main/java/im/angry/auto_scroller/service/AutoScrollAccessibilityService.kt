@@ -1,27 +1,42 @@
 package im.angry.auto_scroller.service
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
+import android.os.SystemClock
 import android.util.Log
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityEvent
 import im.angry.auto_scroller.overlay.Command
 import im.angry.auto_scroller.overlay.FloatingButtonController
 import im.angry.auto_scroller.overlay.FloatingButtonManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 class AutoScrollAccessibilityService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var floatingButtonManager: FloatingButtonManager? = null
+    private var scrollJob: Job? = null
+    val isScrollingActive = MutableStateFlow(false)
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.i(TAG, "Accessibility service connected")
+
         floatingButtonManager = FloatingButtonManager(
             context = this,
+            scope = scope,
+            isActive = isScrollingActive,
             onToggle = {
-                // TODO: Wire to scroll controller in Phase 4
-                Log.d(TAG, "Floating button toggled")
+                isScrollingActive.value = !isScrollingActive.value
+                Log.d(TAG, "Scrolling toggled: ${isScrollingActive.value}")
             }
         )
 
@@ -46,10 +61,55 @@ class AutoScrollAccessibilityService : AccessibilityService() {
                 }
             }
         }
+
+        scope.launch {
+            isScrollingActive.collect { active ->
+                scrollJob?.cancel()
+                if (active) {
+                    scrollJob = scope.launch {
+                        while (isScrollingActive.value) {
+                            dispatchScrollGesture()
+                            delay(100)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun dispatchScrollGesture() {
+        val displayMetrics = resources.displayMetrics
+        val width = displayMetrics.widthPixels.toFloat()
+        val height = displayMetrics.heightPixels.toFloat()
+        val centerX = width / 2f
+        val startY = height * 0.6f
+        val endY = height * 0.4f
+
+        val path = Path().apply {
+            moveTo(centerX, startY)
+            lineTo(centerX, endY)
+        }
+
+        val gesture = GestureDescription.Builder()
+            .addStroke(
+                GestureDescription.StrokeDescription(
+                    path,
+                    0,
+                    50,
+                    false
+                )
+            )
+            .build()
+
+        dispatchGesture(
+            gesture,
+            null,
+            null
+        )
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // No-op for now. Scroll logic will be added in Phase 4.
+        // No-op for now.
     }
 
     override fun onInterrupt() {
@@ -60,6 +120,9 @@ class AutoScrollAccessibilityService : AccessibilityService() {
         super.onDestroy()
         floatingButtonManager?.destroy()
         floatingButtonManager = null
+        scrollJob?.cancel()
+        scrollJob = null
+        scope.cancel()
         Log.i(TAG, "Accessibility service destroyed")
     }
 
