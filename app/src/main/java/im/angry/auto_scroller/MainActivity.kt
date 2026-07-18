@@ -1,5 +1,6 @@
 package im.angry.auto_scroller
 
+import im.angry.auto_scroller.data.PreferencesRepository
 import im.angry.auto_scroller.overlay.FloatingButtonController
 import im.angry.auto_scroller.overlay.Command
 import android.content.Context
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -56,6 +59,9 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var isServiceEnabled by remember { mutableStateOf(checkServiceEnabled(context)) }
     var hasOverlay by remember { mutableStateOf(hasOverlayPermission(context)) }
+    val scrollSpeedFlow = PreferencesRepository.getScrollSpeed(context)
+    val scrollSpeed by scrollSpeedFlow.collectAsState(initial = 20)
+    var scrollSpeedText by remember { mutableStateOf(scrollSpeed.toString()) }
     val isFloatingButtonVisible by FloatingButtonController.isVisible.collectAsState(initial = false)
     val scope = rememberCoroutineScope()
 
@@ -67,6 +73,7 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                 if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                     isServiceEnabled = checkServiceEnabled(context)
                     hasOverlay = hasOverlayPermission(context)
+                    scrollSpeedText = scrollSpeed.toString()
                 }
             }
         }
@@ -120,6 +127,24 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                             Text("Grant Overlay Permission")
                         }
                     } else {
+                        OutlinedTextField(
+                            value = scrollSpeedText,
+                            onValueChange = { newValue ->
+                                val filtered = newValue.filter { it.isDigit() }
+                                val num = filtered.toIntOrNull()
+                                if (num == null || num in 1..100) {
+                                    scrollSpeedText = filtered
+                                    scope.launch {
+                                        if (num != null) {
+                                            PreferencesRepository.setScrollSpeed(context, num)
+                                        }
+                                    }
+                                }
+                            },
+                            label = { Text("Scroll speed (1-100)") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
                         Button(
                             onClick = {
                                 scope.launch {

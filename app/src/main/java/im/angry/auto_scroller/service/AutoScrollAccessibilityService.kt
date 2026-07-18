@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityEvent
+import im.angry.auto_scroller.data.PreferencesRepository
 import im.angry.auto_scroller.overlay.Command
 import im.angry.auto_scroller.overlay.FloatingButtonController
 import im.angry.auto_scroller.overlay.FloatingButtonManager
@@ -19,6 +20,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class AutoScrollAccessibilityService : AccessibilityService() {
@@ -78,13 +80,16 @@ class AutoScrollAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun dispatchScrollGesture() {
+    private suspend fun dispatchScrollGesture() {
         val displayMetrics = resources.displayMetrics
         val width = displayMetrics.widthPixels.toFloat()
         val height = displayMetrics.heightPixels.toFloat()
         val centerX = width / 2f
+        val speed = PreferencesRepository.getScrollSpeed(this).first()
+        val distancePercent = speed * 0.05f
+        val distance = height * (distancePercent / 100f)
         val startY = height * 0.5f
-        val endY = height * 0.49f
+        val endY = startY - distance
 
         val path = Path().apply {
             moveTo(centerX, startY)
