@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
 fun ServiceSetupScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var isServiceEnabled by remember { mutableStateOf(checkServiceEnabled(context)) }
+    var hasOverlay by remember { mutableStateOf(hasOverlayPermission(context)) }
     val isFloatingButtonVisible by FloatingButtonController.isVisible.collectAsState(initial = false)
     val scope = rememberCoroutineScope()
 
@@ -65,6 +66,7 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
             override fun onStateChanged(source: androidx.lifecycle.LifecycleOwner, event: androidx.lifecycle.Lifecycle.Event) {
                 if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                     isServiceEnabled = checkServiceEnabled(context)
+                    hasOverlay = hasOverlayPermission(context)
                 }
             }
         }
@@ -104,7 +106,7 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                 )
 
                 if (isServiceEnabled) {
-                    if (!hasOverlayPermission(context)) {
+                    if (!hasOverlay) {
                         Button(onClick = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                                 context.startActivity(
