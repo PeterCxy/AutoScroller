@@ -41,6 +41,7 @@ im.angry.auto_scroller/
 ├── service/
 │   └── AutoScrollAccessibilityService.kt  # Core accessibility service
 ├── overlay/
+│   ├── FloatingButtonController.kt # Singleton state/command hub
 │   ├── FloatingButtonManager.kt   # WindowManager overlay controller
 │   └── FloatingButtonContent.kt   # Compose UI for floating button
 ├── scrolling/
@@ -51,6 +52,11 @@ im.angry.auto_scroller/
     ├── GestureHelper.kt           # Accessibility gesture helpers
     └── Extensions.kt              # Kotlin extensions
 ```
+
+### Communication Pattern
+- `FloatingButtonController` (singleton in `overlay` package) uses `StateFlow` + `SharedFlow`
+- Activity **observes** state and **emits** commands
+- Service **collects** commands and updates the overlay
 
 ## Key Technical Concepts
 1. **AccessibilityService** - The backbone. Uses `dispatchGesture()` to perform scroll gestures on other apps.

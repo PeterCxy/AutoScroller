@@ -1,12 +1,11 @@
 package im.angry.auto_scroller
 
-import android.content.ComponentName
+import im.angry.auto_scroller.overlay.FloatingButtonController
+import im.angry.auto_scroller.overlay.Command
 import android.content.Context
 import android.content.Intent
-import android.content.ServiceConnection
 import android.os.Build
 import android.os.Bundle
-import android.os.IBinder
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,16 +22,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import im.angry.auto_scroller.service.AutoScrollAccessibilityService
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,36 +54,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ServiceSetupScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    var service by remember { mutableStateOf<AutoScrollAccessibilityService?>(null) }
     var isServiceEnabled by remember { mutableStateOf(checkServiceEnabled(context)) }
-    var floatingButtonVisible by remember { mutableStateOf(false) }
+    val isFloatingButtonVisible by FloatingButtonController.isVisible.collectAsState(initial = false)
+    val scope = rememberCoroutineScope()
 
-    DisposableEffect(context) {
-        val connection = object : ServiceConnection {
-            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-                if (binder is AutoScrollAccessibilityService.LocalBinder) {
-                    android.util.Log.i("aaa", "bound!")
-                    service = binder.getService()
-                }
-            }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-            override fun onServiceDisconnected(name: ComponentName?) {
-                service = null
-            }
-        }
-
-        context.bindService(
-            Intent(context, AutoScrollAccessibilityService::class.java),
-            connection,
-            Context.BIND_AUTO_CREATE
-        )
-
-        onDispose {
-            context.unbindService(connection)
-        }
-    }
-
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = object : androidx.lifecycle.LifecycleEventObserver {
             override fun onStateChanged(source: androidx.lifecycle.LifecycleOwner, event: androidx.lifecycle.Lifecycle.Event) {
@@ -143,15 +120,12 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                     } else {
                         Button(
                             onClick = {
-                                floatingButtonVisible = !floatingButtonVisible
-                                if (floatingButtonVisible) {
-                                    service!!.showFloatingButton()
-                                } else {
-                                    service!!.hideFloatingButton()
+                                scope.launch {
+                                    FloatingButtonController.send(Command.Toggle)
                                 }
                             }
                         ) {
-                            Text(if (floatingButtonVisible) "Hide Floating Button" else "Show Floating Button")
+                            Text(if (isFloatingButtonVisible) "Hide Floating Button" else "Show Floating Button")
                         }
                     }
                 } else {
@@ -174,7 +148,7 @@ private fun checkServiceEnabled(context: Context): Boolean {
         context.contentResolver,
         Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
     ) ?: return false
-    val expectedComponent = "${context.packageName}/${AutoScrollAccessibilityService::class.java.name}"
+    val expectedComponent = "${context.packageName}/${im.angry.auto_scroller.service.AutoScrollAccessibilityService::class.java.name}"
     return enabledServices.contains(expectedComponent)
 }
 

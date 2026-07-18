@@ -29,11 +29,10 @@ im.angry.auto_scroller/
 ├── MainActivity.kt                 # Entry point, simple Compose UI
 ├── data/
 │   └── PreferencesRepository.kt    # DataStore/Preferences for settings
-├── di/
-│   └── ServiceController.kt        # Manages service binding/intents
 ├── service/
 │   └── AutoScrollAccessibilityService.kt  # Core accessibility service
 ├── overlay/
+│   ├── FloatingButtonController.kt # Singleton state/command hub for floating button
 │   ├── FloatingButtonManager.kt   # WindowManager overlay controller
 │   └── FloatingButtonContent.kt   # Compose UI for the floating button
 ├── scrolling/
@@ -44,6 +43,13 @@ im.angry.auto_scroller/
     ├── GestureHelper.kt           # Accessibility gesture helpers
     └── Extensions.kt              # Kotlin extensions
 ```
+
+### Communication Pattern
+- `FloatingButtonController` (singleton object) holds:
+  - `MutableStateFlow<Boolean>` for current floating button visibility
+  - `MutableSharedFlow<Command>` for toggle/show/hide commands
+- Activity collects the **state** flow to render UI, and **sends** commands via the shared flow
+- AccessibilityService **collects** commands and calls `FloatingButtonManager` accordingly
 
 ## Current Progress
 - ✅ **Phase 1**: Project setup (Compose, dependencies)
