@@ -72,7 +72,7 @@ class AutoScrollAccessibilityService : AccessibilityService() {
                     scrollJob = scope.launch {
                         while (isActive) {
                             dispatchScrollGesture()
-                            delay(100)
+                            delay(1000)
                         }
                     }
                 }
@@ -86,7 +86,7 @@ class AutoScrollAccessibilityService : AccessibilityService() {
         val height = displayMetrics.heightPixels.toFloat()
         val centerX = width / 2f
         val speed = PreferencesRepository.getScrollSpeed(this).first()
-        val distancePercent = speed * 0.05f
+        val distancePercent = speed * 0.5f
         val distance = height * (distancePercent / 100f)
         val startY = height * 0.5f
         val endY = startY - distance
@@ -101,7 +101,7 @@ class AutoScrollAccessibilityService : AccessibilityService() {
                 GestureDescription.StrokeDescription(
                     path,
                     0,
-                    50,
+                    900,
                     false
                 )
             )
