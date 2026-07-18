@@ -25,6 +25,7 @@ fun FloatingButtonContent(
     onToggle: () -> Unit,
     onDrag: (deltaX: Float, deltaY: Float) -> Unit,
     onDragStart: (() -> Unit)? = null,
+    onDragEnd: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var isDragging by remember { mutableStateOf(false) }
@@ -61,7 +62,10 @@ fun FloatingButtonContent(
                             onDrag(dragAmount.x, dragAmount.y)
                         }
                     },
-                    onDragEnd = { isDragging = false }
+                    onDragEnd = {
+                        isDragging = false
+                        onDragEnd?.invoke()
+                    }
                 )
             }
     )

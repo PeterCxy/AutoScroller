@@ -1,5 +1,7 @@
 package im.angry.auto_scroller.overlay
 
+import im.angry.auto_scroller.data.PreferencesRepository
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import android.os.Vibrator
 import android.view.Gravity
@@ -8,6 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.core.view.updateLayoutParams
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class FloatingButtonManager(
     private val context: Context,
@@ -19,12 +25,17 @@ class FloatingButtonManager(
     private var isActive = false
     private var buttonX = 0f
     private var buttonY = 0f
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val vibrator: Vibrator by lazy {
         context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
     }
 
-    fun show() {
+    suspend fun show() {
         if (isShowing) return
+
+        val savedPosition = PreferencesRepository.getButtonPosition(context).first()
+        buttonX = savedPosition.first.toFloat()
+        buttonY = savedPosition.second.toFloat()
 
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         this.windowManager = windowManager
@@ -54,6 +65,15 @@ class FloatingButtonManager(
                     vibrator.vibrate(
                         android.os.VibrationEffect.createOneShot(50, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
                     )
+                },
+                onDragEnd = {
+                    scope.launch {
+                        PreferencesRepository.setButtonPosition(
+                            context,
+                            buttonX.toDouble(),
+                            buttonY.toDouble()
+                        )
+                    }
                 },
                 modifier = androidx.compose.ui.Modifier
                     .size(80.dp)
