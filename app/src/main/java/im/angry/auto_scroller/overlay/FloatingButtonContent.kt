@@ -23,16 +23,15 @@ import androidx.compose.ui.unit.dp
 fun FloatingButtonContent(
     isActive: Boolean,
     onToggle: () -> Unit,
-    onDragStart: () -> Unit,
     onDrag: (deltaX: Float, deltaY: Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isDragging by remember { mutableStateOf(false) }
 
     val backgroundColor = if (isActive) {
-        ComposeColor(Color.parseColor("#6200EE")) // Purple when active
+        ComposeColor(Color.parseColor("#6200EE"))
     } else {
-        ComposeColor(Color.parseColor("#BDBDBD")) // Gray when inactive
+        ComposeColor(Color.parseColor("#BDBDBD"))
     }
 
     Box(
@@ -42,10 +41,7 @@ fun FloatingButtonContent(
             .background(backgroundColor)
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onLongPress = {
-                        isDragging = true
-                        onDragStart()
-                    },
+                    onLongPress = { isDragging = true },
                     onPress = {
                         if (!isDragging) {
                             onToggle()
@@ -61,9 +57,7 @@ fun FloatingButtonContent(
                             onDrag(dragAmount.x, dragAmount.y)
                         }
                     },
-                    onDragEnd = {
-                        isDragging = false
-                    }
+                    onDragEnd = { isDragging = false }
                 )
             }
     )

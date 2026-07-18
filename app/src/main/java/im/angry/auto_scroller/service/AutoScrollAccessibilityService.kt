@@ -22,12 +22,6 @@ class AutoScrollAccessibilityService : AccessibilityService() {
             onToggle = {
                 // TODO: Wire to scroll controller in Phase 4
                 Log.d(TAG, "Floating button toggled")
-            },
-            onDragStart = {
-                // No-op for now
-            },
-            onDrag = { x, y ->
-                floatingButtonManager?.updatePosition(x, y)
             }
         )
 
