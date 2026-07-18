@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.core.view.updateLayoutParams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class FloatingButtonManager(
@@ -28,8 +29,11 @@ class FloatingButtonManager(
         context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
     }
 
-    fun show() {
+    suspend fun show() {
         if (isShowing) return
+        val (savedX, savedY) = PreferencesRepository.getButtonPosition(context).first()
+        buttonX = savedX.toFloat()
+        buttonY = savedY.toFloat()
 
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         this.windowManager = windowManager
