@@ -28,7 +28,7 @@
 im.angry.auto_scroller/
 ├── MainActivity.kt                 # Entry point, simple Compose UI
 ├── data/
-│   └── PreferencesRepository.kt    # DataStore/Preferences for settings
+│   └── PreferencesRepository.kt    # DataStore for settings
 ├── service/
 │   └── AutoScrollAccessibilityService.kt  # Core accessibility service
 ├── overlay/
@@ -36,13 +36,7 @@ im.angry.auto_scroller/
 │   ├── FloatingButtonManager.kt   # WindowManager overlay controller
 │   ├── FloatingButtonContent.kt   # Compose UI for the floating button
 │   └── OverlayViewWrapper.kt      # LifecycleOwner wrapper for ComposeView in WindowManager
-├── scrolling/
-│   ├── ScrollController.kt        # Coordinates auto-scrolling logic
-│   ├── ScrollableNodeFinder.kt    # Finds scrollable AccessibilityNodeInfos
-│   └── SpeedController.kt         # Manages scroll speed state
-└── util/
-    ├── GestureHelper.kt           # Accessibility gesture helpers
-    └── Extensions.kt              # Kotlin extensions
+└── (no scrolling/ or util/ packages yet - scroll logic lives directly in the service)
 ```
 
 ### Communication Pattern
@@ -52,11 +46,15 @@ im.angry.auto_scroller/
 - Activity collects the **state** flow to render UI, and **sends** commands via the shared flow
 - AccessibilityService **collects** commands and calls `FloatingButtonManager` accordingly
 
+### Overlay Type
+- Uses `TYPE_APPLICATION_OVERLAY` with `SYSTEM_ALERT_WINDOW` permission (not `TYPE_ACCESSIBILITY_OVERLAY`)
+- `OverlayViewWrapper` provides `LifecycleOwner`, `ViewModelStoreOwner`, and `SavedStateRegistryOwner` so ComposeView works inside WindowManager
+
 ## Current Progress
 - ✅ **Phase 1**: Project setup (Compose, dependencies)
 - ✅ **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
-- 🔄 **Phase 3**: Floating overlay button (in progress)
-- 🔲 **Phase 4**: Accessibility Service scroll logic
+- ✅ **Phase 3**: Floating overlay button (show/hide, drag, position persistence, service toggle)
+- 🔄 **Phase 4**: Accessibility Service scroll logic (basic constant-speed scrolling via `dispatchGesture`)
 - 🔲 **Phase 5**: Speed & gesture controls
 - 🔲 **Phase 6**: Edge cases and robustness
 - 🔲 **Phase 7**: Permissions & manifest finalization
@@ -94,74 +92,73 @@ The service must exist for Android to let the user enable it. But we don't imple
 2. Without the overlay, the service would just see AutoScroller's own UI
 3. We can't test the gesture dispatch without a real trigger
 
-### Phase 3: Floating Overlay Button
-**Files**: `overlay/FloatingButtonManager.kt`, `overlay/FloatingButtonContent.kt`
+### Phase 3: Floating Overlay Button ✅ COMPLETE
+**Files**: `overlay/FloatingButtonManager.kt`, `overlay/FloatingButtonContent.kt`, `overlay/OverlayViewWrapper.kt`, `overlay/FloatingButtonController.kt`
+
+**OverlayViewWrapper**:
+- [x] Custom `FrameLayout` implementing `LifecycleOwner`, `ViewModelStoreOwner`, `SavedStateRegistryOwner`
+- [x] Hosts a `ComposeView` and provides the required tree owners so Compose works inside WindowManager
+- [x] Calls `resume()` / `destroy()` to manage lifecycle manually
 
 **FloatingButtonManager**:
-- [x] Create a `WindowManager` overlay with `TYPE_APPLICATION_OVERLAY`
-- [x] Layout params:
-  - `FLAG_NOT_FOCUSABLE`
-  - `FLAG_NOT_TOUCH_MODAL`
-  - `FLAG_LAYOUT_IN_SCREEN`
-  - `PIXEL_FORMAT_TRANSLUCENT`
-- [x] Adds a `ComposeView` to the window
+- [x] Creates `WindowManager` overlay with `TYPE_APPLICATION_OVERLAY`
+- [x] Layout params: `FLAG_NOT_FOCUSABLE`, `FLAG_NOT_TOUCH_MODAL`, `FLAG_LAYOUT_IN_SCREEN`, `PIXEL_FORMAT_TRANSLUCENT`
+- [x] Uses `OverlayViewWrapper` as the root view
+- [x] Accepts `isActive: Flow<Boolean>` so Compose can reactively update button color
 - [x] Handles showing/hiding the overlay
-- [x] Provides callback interface for button events
+- [x] Handles drag repositioning via `windowManager.updateViewLayout()`
+- [x] Persists position to DataStore on drag end
+- [x] Restores last saved position on `show()`
+- [x] Triggers haptic feedback on long-press-to-drag
 
 **FloatingButtonContent (Compose)**:
 - [x] Renders a circular button (80dp diameter)
-- [x] States:
-  - **Active**: Purple background
-  - **Inactive**: Gray background
-- [x] Shadow and elevation for visibility over any app
-- [x] `Modifier.pointerInput` for gesture handling:
-  - **Tap**: Toggle active/inactive state (placeholder for now)
-  - **Long press + drag**: Reposition the button around the screen
-- [x] Button is draggable around the screen to reposition
+- [x] Active = purple, inactive = gray
+- [x] Shadow and elevation
+- [x] Gesture handling via `pointerInput`:
+  - **Tap**: Calls `onToggle`
+  - **Long press**: Sets drag mode + calls `onDragStart` (haptic)
+  - **Drag**: Calls `onDrag(deltaX, deltaY)`
+  - **Drag end**: Calls `onDragEnd` (saves position)
+- [x] `isActive` is a `Flow<Boolean>` collected via `collectAsState` so updates work correctly
+
+**FloatingButtonController**:
+- [x] Singleton object in `overlay` package
+- [x] `MutableStateFlow<Boolean>` for visibility
+- [x] `MutableSharedFlow<Command>` for commands (Show/Hide/Toggle)
+- [x] Service collects commands; Activity observes visibility state
 
 **MainActivity Integration**:
-- [x] Bind to the accessibility service
-- [x] Add "Show/Hide Floating Button" toggle in MainActivity (visible only when service is enabled)
-- [x] Re-check service status when returning from Accessibility Settings
-- [x] Request `SYSTEM_ALERT_WINDOW` permission when showing floating button
+- [x] Observes service enabled state and overlay permission via `remember` state updated on `ON_RESUME`
+- [x] Requests `SYSTEM_ALERT_WINDOW` permission if missing
+- [x] Sends `Command.Toggle` to show/hide the floating button
+- [x] No service binding (AccessibilityService.onBind is final)
 
 **Verification**: At this point you should be able to:
 1. Open AutoScroller and enable the service
 2. Grant overlay permission when prompted
 3. Tap "Show Floating Button" from the app
 4. See a purple floating button on top of other apps
-5. Long-press and drag it around
+5. Long-press and drag it around (with haptic feedback)
 6. Tap it to toggle between purple (active) and gray (inactive)
 
-### Phase 4: Accessibility Service Scroll Logic
-**Files**: `scrolling/ScrollController.kt`, `scrolling/ScrollableNodeFinder.kt`
+### Phase 4: Accessibility Service Scroll Logic 🔄 IN PROGRESS
+**Files**: `service/AutoScrollAccessibilityService.kt`
 
-**ScrollableNodeFinder**:
-- [ ] Uses `rootInActiveWindow` to get current window hierarchy
-- [ ] Traverses `AccessibilityNodeInfo` tree looking for:
-  - `isScrollable = true`
-  - Nodes with `ACTION_SCROLL_FORWARD` / `ACTION_SCROLL_BACKWARD`
-- [ ] Returns the most relevant scrollable node (focused, or largest, or central)
-- [ ] Handles RecyclerView, ScrollView, NestedScrollView, WebView, etc.
+**Current Implementation**:
+- [x] Basic constant-speed scrolling via `dispatchGesture()`
+- [x] Uses `GestureDescription` + `Path` to swipe ~1% of screen height every 100ms
+- [x] `MutableStateFlow<Boolean> isScrollingActive` exposed by the service
+- [x] Floating button `isActive` flow is wired directly to this state
+- [x] Tap toggles `isScrollingActive.value`
+- [x] Coroutine loop: `while (isActive)` checks `Job.isActive` so rapid toggles cancel old jobs cleanly
+- [ ] No scrollable node finding yet - just swipes in the center of the screen
 
-**ScrollController**:
-- [ ] Manages scrolling state: idle, scrolling, paused
-- [ ] Uses a `CoroutineScope` tied to the service lifecycle
-- [ ] On start: repeatedly finds scrollable node and dispatches scroll gesture
-- [ ] On stop: cancels the scroll coroutine
-- [ ] Supports configurable delay between scrolls (speed)
-- [ ] Handles API 34+ `performGlobalAction(GESTURE_SWIPE_*)` if available
-
-**Scroll Gesture Dispatch**:
-- Option A: `dispatchGesture()` with `GestureDescription`
-  - Create a `Path` from top to bottom (or bottom to top) of the scrollable area
-  - Use `StrokeDescription` with variable duration based on speed
-- Option B: `performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)` on the target node
-  - More reliable if node exposes the action
-  - Less control over speed
-- Recommendation: Hybrid approach - try `ACTION_SCROLL_FORWARD` first, fall back to `dispatchGesture()`
-
-**Wiring**: Connect the floating button's "tap" event to `ScrollController.start()` / `ScrollController.stop()`.
+**Next Steps**:
+- [ ] Detect actual scrollable node under the floating button or in focus
+- [ ] Prefer `ACTION_SCROLL_FORWARD` / `ACTION_SCROLL_BACKWARD` on the node
+- [ ] Fall back to `dispatchGesture()` if node doesn't support scroll actions
+- [ ] Handle app switching and permission revocation
 
 ### Phase 5: Speed & Gesture Controls
 **Files**: `scrolling/SpeedController.kt`, updates to `overlay/FloatingButtonContent.kt`
@@ -221,8 +218,8 @@ The service must exist for Android to let the user enable it. But we don't imple
 ## Implementation Order (Revised)
 1. ~~Phase 1~~: Project setup (Compose, dependencies) ✅
 2. ~~Phase 2~~: MainActivity + Accessibility Service setup flow ✅
-3. **Phase 3**: Floating overlay button
-4. **Phase 4**: Accessibility Service scroll logic
+3. ~~Phase 3~~: Floating overlay button ✅
+4. **Phase 4**: Accessibility Service scroll logic (in progress)
 5. **Phase 5**: Speed & gesture controls
 6. **Phase 6**: Edge cases and robustness
 7. **Phase 7**: Permissions & manifest finalization
@@ -230,9 +227,10 @@ The service must exist for Android to let the user enable it. But we don't imple
 
 ## Open Questions / Decisions
 - Should we use `dispatchGesture()` exclusively or also try `ACTION_SCROLL_FORWARD`? → Hybrid recommended
-- Should the floating button be draggable around the screen? → Yes, add edge drag to reposition
+- Should the floating button be draggable around the screen? → Yes, implemented with haptic feedback on long-press
 - Should we support horizontal scroll by default or detect automatically? → Detect automatically with override
 - Notification: should the service run as foreground? → Yes, required for long-running accessibility services on newer Android versions
+- Overlay type: using `TYPE_APPLICATION_OVERLAY` (not `TYPE_ACCESSIBILITY_OVERLAY`) with `SYSTEM_ALERT_WINDOW` permission
 
 ## Notes for Implementation
 - Use `CoroutineScope` with `SupervisorJob` in the service for scroll loops

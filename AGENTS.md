@@ -16,8 +16,8 @@ This file guides future AI agents (and human developers) working on the **AutoSc
 ## Current State
 - ✅ **Phase 1**: Project setup (Compose, dependencies)
 - ✅ **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
-- 🔄 **Phase 3**: Floating overlay button (in progress - basic show/hide + drag working, tap placeholder, MainActivity toggle done)
-- 🔲 **Phase 4**: Accessibility Service scroll logic
+- ✅ **Phase 3**: Floating overlay button (show/hide, drag with position persistence, tap toggle, haptic feedback)
+- 🔄 **Phase 4**: Accessibility Service scroll logic (basic constant-speed `dispatchGesture` implemented, no node finding yet)
 - 🔲 **Phase 5**: Speed & gesture controls
 - 🔲 **Phase 6**: Edge cases and robustness
 - 🔲 **Phase 7**: Permissions & manifest finalization
@@ -45,13 +45,7 @@ im.angry.auto_scroller/
 │   ├── FloatingButtonManager.kt   # WindowManager overlay controller
 │   ├── FloatingButtonContent.kt   # Compose UI for floating button
 │   └── OverlayViewWrapper.kt      # LifecycleOwner wrapper for ComposeView in WindowManager
-├── scrolling/
-│   ├── ScrollController.kt        # Coordinates auto-scrolling
-│   ├── ScrollableNodeFinder.kt    # Finds scrollable nodes
-│   └── SpeedController.kt         # Manages scroll speed
-└── util/
-    ├── GestureHelper.kt           # Accessibility gesture helpers
-    └── Extensions.kt              # Kotlin extensions
+└── (no scrolling/ or util/ packages yet - scroll logic lives directly in the service)
 ```
 
 ### Communication Pattern
@@ -61,10 +55,11 @@ im.angry.auto_scroller/
 
 ## Key Technical Concepts
 1. **AccessibilityService** - The backbone. Uses `dispatchGesture()` to perform scroll gestures on other apps.
-2. **TYPE_ACCESSIBILITY_OVERLAY** - Window type for the floating button (API 29+).
-3. **Compose in Overlay** - The floating button is a `ComposeView` inside a `WindowManager` overlay.
-4. **Gesture Detection** - Tap to toggle scroll, drag to adjust speed, long-press to hide.
+2. **TYPE_APPLICATION_OVERLAY** - Window type for the floating button (requires `SYSTEM_ALERT_WINDOW`).
+3. **OverlayViewWrapper** - Custom `FrameLayout` implementing `LifecycleOwner`, `ViewModelStoreOwner`, `SavedStateRegistryOwner` so `ComposeView` works inside `WindowManager`.
+4. **Gesture Detection** - Tap to toggle scroll, long-press + drag to reposition (with haptic), drag end saves position.
 5. **Scrollable Node Finding** - Traverses `AccessibilityNodeInfo` tree to find scrollable content.
+6. **FloatingButtonController** - Singleton with `StateFlow` (visibility) + `SharedFlow` (commands) for Activity↔Service IPC.
 
 ## Implementation Guidelines
 - Keep `AccessibilityService` responsive; offload work to coroutines.
@@ -73,6 +68,7 @@ im.angry.auto_scroller/
 - Always test on real devices or emulators with API 31+.
 - Update this file (`AGENTS.md`) if you add new packages, change architecture, or make significant decisions.
 - **Critical**: Don't implement scroll gesture logic until the floating overlay button exists and can be shown over other apps.
+- Use `FloatingButtonController` singleton for all Activity ↔ Service communication (no binding).
 
 ## Related Files
 - `PLAN.md` - Detailed implementation plan and phases
