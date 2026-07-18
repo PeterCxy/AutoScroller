@@ -12,6 +12,7 @@ import im.angry.auto_scroller.overlay.FloatingButtonController
 import im.angry.auto_scroller.overlay.FloatingButtonManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -67,7 +68,7 @@ class AutoScrollAccessibilityService : AccessibilityService() {
                 scrollJob?.cancel()
                 if (active) {
                     scrollJob = scope.launch {
-                        while (isScrollingActive.value) {
+                        while (isActive) {
                             dispatchScrollGesture()
                             delay(100)
                         }
@@ -77,13 +78,13 @@ class AutoScrollAccessibilityService : AccessibilityService() {
         }
     }
 
-    private suspend fun dispatchScrollGesture() {
+    private fun dispatchScrollGesture() {
         val displayMetrics = resources.displayMetrics
         val width = displayMetrics.widthPixels.toFloat()
         val height = displayMetrics.heightPixels.toFloat()
         val centerX = width / 2f
-        val startY = height * 0.6f
-        val endY = height * 0.4f
+        val startY = height * 0.5f
+        val endY = height * 0.49f
 
         val path = Path().apply {
             moveTo(centerX, startY)
