@@ -18,7 +18,7 @@
 - **UI Framework**: Jetpack Compose
 - **Core API**: Android Accessibility Services (`AccessibilityService`)
 - **Overlay**: `WindowManager` with `TYPE_ACCESSIBILITY_OVERLAY` (API 29+)
-- **Target SDK**: 36
+- **Target SDK**: 37
 - **Min SDK**: 31 (Android 12L)
 - **Build System**: Gradle with Kotlin DSL
 
@@ -45,42 +45,41 @@ im.angry.auto_scroller/
     └── Extensions.kt              # Kotlin extensions
 ```
 
+## Current Progress
+- ✅ **Phase 1**: Project setup (Compose, dependencies)
+- ✅ **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
+- 🔲 **Phase 3**: Floating overlay button
+- 🔲 **Phase 4**: Accessibility Service scroll logic
+- 🔲 **Phase 5**: Speed & gesture controls
+- 🔲 **Phase 6**: Edge cases and robustness
+- 🔲 **Phase 7**: Permissions & manifest finalization
+- 🔲 **Phase 8**: Testing and polish
+
 ## Detailed Implementation Plan
 
-### Phase 1: Project Setup & Dependencies
-- [ ] Update `app/build.gradle.kts` with Compose BOM and dependencies:
-  - `androidx.activity:activity-compose`
-  - `androidx.compose.ui:ui`
-  - `androidx.compose.ui:ui-graphics`
-  - `androidx.compose.ui:ui-tooling-preview`
-  - `androidx.compose.material3:material3`
-  - `androidx.lifecycle:lifecycle-runtime-compose`
-  - `androidx.lifecycle:lifecycle-viewmodel-compose`
-- [ ] Add DataStore for preferences:
-  - `androidx.datastore:datastore-preferences`
-- [ ] Configure `compileSdk`, `targetSdk`, `minSdk` (already set to 36/36/31)
-- [ ] Enable Compose in `android` block: `buildFeatures { compose = true }`
+### Phase 1: Project Setup & Dependencies ✅ COMPLETE
+- [x] Update `app/build.gradle.kts` with Compose BOM and dependencies
+- [x] Update `gradle/libs.versions.toml` with latest stable versions
+- [x] Enable Compose in `android` block: `buildFeatures { compose = true }`
+- [x] Add Compose compiler plugin
 
-### Phase 2: MainActivity & Accessibility Service Setup Flow
+### Phase 2: MainActivity & Accessibility Service Setup Flow ✅ COMPLETE
 **Files**: `MainActivity.kt`, `AndroidManifest.xml`, `res/xml/accessibilityservice.xml`
 
 **MainActivity**:
-- [ ] Simple Compose UI showing:
+- [x] Simple Compose UI showing:
   - App title and description
   - Service status indicator (Enabled / Disabled)
   - "Enable Service" button that opens Accessibility Settings
   - "Show Floating Button" toggle (initially disabled until service is enabled)
-- [ ] Use `ActivityResultContracts.StartActivityForResult` to detect when user returns from Accessibility Settings
-- [ ] Check `android.accessibilityservice.AccessibilityService` state via `Settings.Secure`
-- [ ] Communicate with the service once it's enabled (e.g., show/hide floating button)
 
 **Accessibility Service (Minimal)**:
-- [ ] Create `AutoScrollAccessibilityService.kt` extending `AccessibilityService`
-- [ ] Override `onServiceConnected()` - log and update UI state
-- [ ] Override `onInterrupt()` - stop scrolling if active
-- [ ] Declare service in `AndroidManifest.xml` with `BIND_ACCESSIBILITY_SERVICE` permission
-- [ ] Create `res/xml/accessibilityservice.xml` with basic configuration
-- [ ] At this stage the service does NOT perform any scrolling yet - it's just a placeholder so the user can enable it
+- [x] Create `AutoScrollAccessibilityService.kt` extending `AccessibilityService`
+- [x] Override `onServiceConnected()` - log and update UI state
+- [x] Override `onInterrupt()` - stop scrolling if active
+- [x] Declare service in `AndroidManifest.xml` with `BIND_ACCESSIBILITY_SERVICE` permission
+- [x] Create `res/xml/accessibilityservice.xml` with basic configuration
+- [x] At this stage the service does NOT perform any scrolling yet - it's just a placeholder so the user can enable it
 
 **Why this order?**
 The service must exist for Android to let the user enable it. But we don't implement scroll logic yet because:
@@ -192,7 +191,7 @@ The service must exist for Android to let the user enable it. But we don't imple
 - [ ] `<service>` for `AutoScrollAccessibilityService`
   - `android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"`
   - `<meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibilityservice"/>`
-- [ ] Create `res/xml/accessibilityservice.xml`:
+- [x] Create `res/xml/accessibilityservice.xml`:
   - Configure `canRetrieveWindowContent`, `canPerformGestures`, `accessibilityFlags`
   - Set `notificationTimeout` and other service properties
 - [ ] `POST_NOTIFICATIONS` permission (for foreground notification)
@@ -209,11 +208,11 @@ The service must exist for Android to let the user enable it. But we don't imple
 - [ ] Polish animations and transitions
 
 ## Implementation Order (Revised)
-1. **Phase 1**: Project setup (Compose, dependencies)
-2. **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
-3. **Phase 3**: Floating overlay button (basic Compose UI, show/hide, reposition)
-4. **Phase 4**: Accessibility Service scroll logic (find nodes, dispatch gestures)
-5. **Phase 5**: Speed & gesture controls on floating button
+1. ~~Phase 1~~: Project setup (Compose, dependencies) ✅
+2. ~~Phase 2~~: MainActivity + Accessibility Service setup flow ✅
+3. **Phase 3**: Floating overlay button
+4. **Phase 4**: Accessibility Service scroll logic
+5. **Phase 5**: Speed & gesture controls
 6. **Phase 6**: Edge cases and robustness
 7. **Phase 7**: Permissions & manifest finalization
 8. **Phase 8**: Testing and polish

@@ -14,11 +14,22 @@ This file guides future AI agents (and human developers) working on the **AutoSc
 - **Tech Stack**: Kotlin + Jetpack Compose + AccessibilityService
 
 ## Current State
-This repo is an Android Studio template with no custom source code yet.
-- `app/src/main/AndroidManifest.xml` - minimal template manifest
-- `app/build.gradle.kts` - template build config
-- No Kotlin source files in `app/src/main/java/` yet
-- Next action: Follow PLAN.md Phase 1 to set up Compose and dependencies
+- ✅ **Phase 1**: Project setup (Compose, dependencies)
+- ✅ **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
+- 🔲 **Phase 3**: Floating overlay button
+- 🔲 **Phase 4**: Accessibility Service scroll logic
+- 🔲 **Phase 5**: Speed & gesture controls
+- 🔲 **Phase 6**: Edge cases and robustness
+- 🔲 **Phase 7**: Permissions & manifest finalization
+- 🔲 **Phase 8**: Testing and polish
+
+## Key Files
+- `app/src/main/java/im/angry/auto_scroller/MainActivity.kt` - Entry point with Compose UI for enabling service
+- `app/src/main/java/im/angry/auto_scroller/service/AutoScrollAccessibilityService.kt` - Minimal accessibility service (no scroll logic yet)
+- `app/src/main/AndroidManifest.xml` - App manifest with service declaration
+- `app/src/main/res/xml/accessibilityservice.xml` - Service configuration
+- `app/build.gradle.kts` - Module build config with Compose enabled
+- `gradle/libs.versions.toml` - Version catalog with latest stable dependencies
 
 ## Architecture (High-Level)
 
@@ -53,7 +64,8 @@ im.angry.auto_scroller/
 - Use `CoroutineScope(SupervisorJob() + Dispatchers.Main)` in service.
 - Floating button should be lightweight; avoid heavy recompositions.
 - Always test on real devices or emulators with API 31+.
-- Update this file (`AGENTS.md`) as architecture decisions evolve.
+- Update this file (`AGENTS.md`) if you add new packages, change architecture, or make significant decisions.
+- **Critical**: Don't implement scroll gesture logic until the floating overlay button exists and can be shown over other apps.
 
 ## Related Files
 - `PLAN.md` - Detailed implementation plan and phases
