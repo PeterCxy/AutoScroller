@@ -1,6 +1,7 @@
 package im.angry.auto_scroller.overlay
 
 import android.content.Context
+import android.os.Vibrator
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,9 @@ class FloatingButtonManager(
     private var isActive = false
     private var buttonX = 0f
     private var buttonY = 0f
+    private val vibrator: Vibrator by lazy {
+        context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+    }
 
     fun show() {
         if (isShowing) return
@@ -41,10 +45,15 @@ class FloatingButtonManager(
                 onDrag = { deltaX, deltaY ->
                     buttonX += deltaX
                     buttonY += deltaY
-                    overlayView.updateLayoutParams<WindowManager.LayoutParams> {
-                        this.x = buttonX.toInt()
-                        this.y = buttonY.toInt()
-                    }
+                    val params = overlayView.layoutParams as WindowManager.LayoutParams
+                    params.x = buttonX.toInt()
+                    params.y = buttonY.toInt()
+                    windowManager.updateViewLayout(overlayView, params)
+                },
+                onDragStart = {
+                    vibrator.vibrate(
+                        android.os.VibrationEffect.createOneShot(50, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+                    )
                 },
                 modifier = androidx.compose.ui.Modifier
                     .size(80.dp)

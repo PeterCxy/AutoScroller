@@ -24,6 +24,7 @@ fun FloatingButtonContent(
     isActive: Boolean,
     onToggle: () -> Unit,
     onDrag: (deltaX: Float, deltaY: Float) -> Unit,
+    onDragStart: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var isDragging by remember { mutableStateOf(false) }
@@ -41,7 +42,10 @@ fun FloatingButtonContent(
             .background(backgroundColor)
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onLongPress = { isDragging = true },
+                    onLongPress = {
+                        isDragging = true
+                        onDragStart?.invoke()
+                    },
                     onPress = {
                         if (!isDragging) {
                             onToggle()
