@@ -27,32 +27,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import im.angry.auto_scroller.service.AutoScrollAccessibilityService
 
 class MainActivity : ComponentActivity() {
-    private var service: AutoScrollAccessibilityService? by mutableStateOf(null)
-    private var isBound by mutableStateOf(false)
-
-    private val serviceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            if (binder is AutoScrollAccessibilityService.LocalBinder) {
-                service = binder.getService()
-                isBound = true
-            }
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            service = null
-            isBound = false
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -61,81 +43,52 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    ServiceSetupScreen(
-                        onOpenAccessibilitySettings = {
-                            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                        },
-                        onRequestOverlayPermission = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                startActivity(
-                                    Intent(
-                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                        android.net.Uri.parse("package:$packageName")
-                                    )
-                                )
-                            }
-                        },
-                        onToggleFloatingButton = { show ->
-                            if (show) {
-                                service?.showFloatingButton()
-                            } else {
-                                service?.hideFloatingButton()
-                            }
-                        },
-                        isFloatingButtonShowing = service?.isFloatingButtonShowing() ?: false,
-                        hasOverlayPermission = hasOverlayPermission()
-                    )
+                    ServiceSetupScreen()
                 }
             }
-        }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        bindService(
-            Intent(this, AutoScrollAccessibilityService::class.java),
-            serviceConnection,
-            Context.BIND_AUTO_CREATE
-        )
-    }
-
-    override fun onStop() {
-        super.onStop()
-        if (isBound) {
-            unbindService(serviceConnection)
-            service = null
-            isBound = false
-        }
-    }
-
-    private fun hasOverlayPermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            Settings.canDrawOverlays(this)
-        } else {
-            true
         }
     }
 }
 
 @Composable
-fun ServiceSetupScreen(
-    onOpenAccessibilitySettings: () -> Unit,
-    onRequestOverlayPermission: () -> Unit,
-    onToggleFloatingButton: (Boolean) -> Unit,
-    isFloatingButtonShowing: Boolean,
-    hasOverlayPermission: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+fun ServiceSetupScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var service by remember { mutableStateOf<AutoScrollAccessibilityService?>(null) }
     var isServiceEnabled by remember { mutableStateOf(checkServiceEnabled(context)) }
-    var floatingButtonVisible by remember { mutableStateOf(isFloatingButtonShowing) }
+    var floatingButtonVisible by remember { mutableStateOf(false) }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(context) {
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                if (binder is AutoScrollAccessibilityService.LocalBinder) {
+                    android.util.Log.i("aaa", "bound!")
+                    service = binder.getService()
+                }
+            }
 
+            override fun onServiceDisconnected(name: ComponentName?) {
+                service = null
+            }
+        }
+
+        context.bindService(
+            Intent(context, AutoScrollAccessibilityService::class.java),
+            connection,
+            Context.BIND_AUTO_CREATE
+        )
+
+        onDispose {
+            context.unbindService(connection)
+        }
+    }
+
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = object : DefaultLifecycleObserver {
-            override fun onResume(owner: LifecycleOwner) {
-                isServiceEnabled = checkServiceEnabled(context)
+        val observer = object : androidx.lifecycle.LifecycleEventObserver {
+            override fun onStateChanged(source: androidx.lifecycle.LifecycleOwner, event: androidx.lifecycle.Lifecycle.Event) {
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                    isServiceEnabled = checkServiceEnabled(context)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -174,15 +127,28 @@ fun ServiceSetupScreen(
                 )
 
                 if (isServiceEnabled) {
-                    if (!hasOverlayPermission) {
-                        Button(onClick = onRequestOverlayPermission) {
+                    if (!hasOverlayPermission(context)) {
+                        Button(onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        android.net.Uri.parse("package:${context.packageName}")
+                                    )
+                                )
+                            }
+                        }) {
                             Text("Grant Overlay Permission")
                         }
                     } else {
                         Button(
                             onClick = {
                                 floatingButtonVisible = !floatingButtonVisible
-                                onToggleFloatingButton(floatingButtonVisible)
+                                if (floatingButtonVisible) {
+                                    service!!.showFloatingButton()
+                                } else {
+                                    service!!.hideFloatingButton()
+                                }
                             }
                         ) {
                             Text(if (floatingButtonVisible) "Hide Floating Button" else "Show Floating Button")
@@ -190,7 +156,9 @@ fun ServiceSetupScreen(
                     }
                 } else {
                     Button(
-                        onClick = onOpenAccessibilitySettings,
+                        onClick = {
+                            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        },
                         enabled = !isServiceEnabled
                     ) {
                         Text("Enable Service")
@@ -208,4 +176,12 @@ private fun checkServiceEnabled(context: Context): Boolean {
     ) ?: return false
     val expectedComponent = "${context.packageName}/${AutoScrollAccessibilityService::class.java.name}"
     return enabledServices.contains(expectedComponent)
+}
+
+private fun hasOverlayPermission(context: Context): Boolean {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        Settings.canDrawOverlays(context)
+    } else {
+        true
+    }
 }
