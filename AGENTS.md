@@ -16,7 +16,7 @@ This file guides future AI agents (and human developers) working on the **AutoSc
 ## Current State
 - ✅ **Phase 1**: Project setup (Compose, dependencies)
 - ✅ **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
-- 🔲 **Phase 3**: Floating overlay button
+- 🔄 **Phase 3**: Floating overlay button (in progress - basic show/hide + drag working, tap placeholder, MainActivity toggle done)
 - 🔲 **Phase 4**: Accessibility Service scroll logic
 - 🔲 **Phase 5**: Speed & gesture controls
 - 🔲 **Phase 6**: Edge cases and robustness

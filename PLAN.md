@@ -48,7 +48,7 @@ im.angry.auto_scroller/
 ## Current Progress
 - ✅ **Phase 1**: Project setup (Compose, dependencies)
 - ✅ **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
-- 🔲 **Phase 3**: Floating overlay button
+- 🔄 **Phase 3**: Floating overlay button (in progress)
 - 🔲 **Phase 4**: Accessibility Service scroll logic
 - 🔲 **Phase 5**: Speed & gesture controls
 - 🔲 **Phase 6**: Edge cases and robustness
@@ -91,36 +91,40 @@ The service must exist for Android to let the user enable it. But we don't imple
 **Files**: `overlay/FloatingButtonManager.kt`, `overlay/FloatingButtonContent.kt`
 
 **FloatingButtonManager**:
-- [ ] Create a `WindowManager` overlay with `TYPE_ACCESSIBILITY_OVERLAY` (API 29+)
-- [ ] Layout params:
+- [x] Create a `WindowManager` overlay with `TYPE_APPLICATION_OVERLAY`
+- [x] Layout params:
   - `FLAG_NOT_FOCUSABLE`
   - `FLAG_NOT_TOUCH_MODAL`
   - `FLAG_LAYOUT_IN_SCREEN`
-  - `PIXEL_FORMAT_TRANSPARENT`
-- [ ] Adds a `ComposeView` to the window
-- [ ] Handles showing/hiding the overlay
-- [ ] Provides callback interface for button events
+  - `PIXEL_FORMAT_TRANSLUCENT`
+- [x] Adds a `ComposeView` to the window
+- [x] Handles showing/hiding the overlay
+- [x] Provides callback interface for button events
 
 **FloatingButtonContent (Compose)**:
-- [ ] Renders a circular button (e.g., 80dp diameter)
-- [ ] States:
-  - **Idle**: Gray/neutral color
-  - **Scrolling**: Green/active color with animation
-  - **Paused**: Yellow/paused color
-- [ ] Iconography: Play/Pause arrows, or scroll indicator
-- [ ] Shadow and elevation for visibility over any app
-- [ ] `Modifier.pointerInput` for gesture handling:
-  - **Tap**: Toggle scroll on/off (placeholder for now)
-  - **Long press** (>500ms): Hide/close the floating button
-  - **Horizontal drag**: Adjust scroll speed (left = slower, right = faster)
-  - **Vertical drag**: Adjust scroll direction (up/down) or speed magnitude
-- [ ] Button should be draggable around the screen to reposition
+- [x] Renders a circular button (80dp diameter)
+- [x] States:
+  - **Active**: Purple background
+  - **Inactive**: Gray background
+- [x] Shadow and elevation for visibility over any app
+- [x] `Modifier.pointerInput` for gesture handling:
+  - **Tap**: Toggle active/inactive state (placeholder for now)
+  - **Long press + drag**: Reposition the button around the screen
+- [x] Button is draggable around the screen to reposition
+
+**MainActivity Integration**:
+- [x] Bind to the accessibility service
+- [x] Add "Show/Hide Floating Button" toggle in MainActivity (visible only when service is enabled)
+- [x] Re-check service status when returning from Accessibility Settings
+- [x] Request `SYSTEM_ALERT_WINDOW` permission when showing floating button
 
 **Verification**: At this point you should be able to:
 1. Open AutoScroller and enable the service
-2. Tap "Show Floating Button" from the app
-3. See a floating button on top of other apps
-4. Drag it around, long-press to hide, tap to toggle state
+2. Grant overlay permission when prompted
+3. Tap "Show Floating Button" from the app
+4. See a purple floating button on top of other apps
+5. Long-press and drag it around
+6. Tap it to toggle between purple (active) and gray (inactive)
 
 ### Phase 4: Accessibility Service Scroll Logic
 **Files**: `scrolling/ScrollController.kt`, `scrolling/ScrollableNodeFinder.kt`
