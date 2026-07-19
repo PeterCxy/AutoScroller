@@ -9,8 +9,13 @@
         <item name="colorSecondary">@color/teal_200</item>
         <item name="colorSecondaryVariant">@color/teal_200</item>
         <item name="colorOnSecondary">@color/black</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
+        <!--
+        Edge-to-edge is enabled in MainActivity via enableEdgeToEdge().
+        Do NOT set android:statusBarColor here; the system bar must be transparent
+        so content can draw behind it and icon contrast can be applied automatically.
+        -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
         <!-- Customize your theme here. -->
     </style>
 </resources>
