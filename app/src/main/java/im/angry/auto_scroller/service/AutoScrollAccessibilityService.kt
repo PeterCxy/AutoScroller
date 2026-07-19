@@ -115,11 +115,23 @@ class AutoScrollAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // No-op for now.
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            stopScrolling()
+        }
     }
 
     override fun onInterrupt() {
         Log.i(TAG, "Accessibility service interrupted")
+        stopScrolling()
+    }
+
+    private fun stopScrolling() {
+        if (isScrollingActive.value) {
+            isScrollingActive.value = false
+            scrollJob?.cancel()
+            scrollJob = null
+            Log.i(TAG, "Scrolling stopped due to interrupt or windows changed")
+        }
     }
 
     override fun onDestroy() {
