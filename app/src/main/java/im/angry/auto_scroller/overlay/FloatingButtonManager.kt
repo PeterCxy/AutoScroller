@@ -6,8 +6,9 @@ import android.os.VibratorManager
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import im.angry.auto_scroller.ui.theme.AutoScrollerTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.core.content.getSystemService
@@ -52,8 +53,8 @@ class FloatingButtonManager(
         val keepScreenOn = preferencesRepository.keepScreenOn.first()
 
         overlayView.setContent {
-            MaterialTheme {
-                Surface {
+            AutoScrollerTheme {
+                Surface(color = Color.Transparent) {
                     FloatingButtonContent(
                         isActive = isActive,
                         speed = preferencesRepository.scrollSpeed,

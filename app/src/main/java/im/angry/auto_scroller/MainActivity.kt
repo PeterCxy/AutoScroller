@@ -2,6 +2,7 @@ package im.angry.auto_scroller
 
 import im.angry.auto_scroller.overlay.FloatingButtonController
 import im.angry.auto_scroller.overlay.Command
+import im.angry.auto_scroller.ui.theme.AutoScrollerTheme
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -46,7 +47,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            AutoScrollerTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
