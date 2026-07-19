@@ -15,13 +15,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
@@ -45,9 +46,9 @@ fun FloatingButtonContent(
     val currentSpeed by speed.collectAsState(initial = 20)
     var isDragging by remember { mutableStateOf(false) }
     var isSpeedAdjusting by remember { mutableStateOf(false) }
-    var cumulativeDyDp by remember { mutableStateOf(0f) }
-    var speedAdjustStartY by remember { mutableStateOf(0f) }
-    var speedAdjustStartSpeed by remember { mutableStateOf(currentSpeed) }
+    var cumulativeDyDp by remember { mutableFloatStateOf(0f) }
+    var speedAdjustStartY by remember { mutableFloatStateOf(0f) }
+    var speedAdjustStartSpeed by remember { mutableIntStateOf(currentSpeed) }
 
     val iconRes = when {
         isSpeedAdjusting -> 0
