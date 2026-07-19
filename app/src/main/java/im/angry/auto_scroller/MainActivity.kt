@@ -183,7 +183,7 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
         }
         if (isServiceEnabled && hasOverlay) {
             Text(
-                text = "Long-press drag to move • Swipe up/down to adjust speed • Tap to start/stop",
+                text = "Long-press to drag & move • Swipe up/down to adjust speed • Tap to start/stop",
                 style = MaterialTheme.typography.bodySmall,
                 color = androidx.compose.ui.graphics.Color.Gray,
                 modifier = Modifier
