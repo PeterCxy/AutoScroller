@@ -184,6 +184,16 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+        if (isServiceEnabled && hasOverlay) {
+            androidx.compose.material3.Text(
+                text = "Long-press drag to move • Swipe up/down to adjust speed • Tap to start/stop",
+                style = MaterialTheme.typography.bodySmall,
+                color = androidx.compose.ui.graphics.Color.Gray,
+                modifier = Modifier
+                    .padding(top = 24.dp)
+                    .padding(horizontal = 16.dp)
+            )
+        }
     }
 }
 
