@@ -86,7 +86,10 @@ class AutoScrollAccessibilityService : AccessibilityService() {
         val height = displayMetrics.heightPixels.toFloat()
         val centerX = width / 2f
         val speed = (application as AutoScrollerApplication).preferencesRepository.scrollSpeed.first()
-        val distancePercent = speed * 0.5f
+        // We want a coefficient for scaling speed such that increments in speed give us the most
+        // granular changes in scroll speed. 0.25% of screen height is about what is barely detectable
+        // on most devices.
+        val distancePercent = speed * 0.25f
         val distance = height * (distancePercent / 100f)
         val startY = height * 0.5f
         val endY = startY - distance
@@ -101,7 +104,7 @@ class AutoScrollAccessibilityService : AccessibilityService() {
                 GestureDescription.StrokeDescription(
                     path,
                     0,
-                    900,
+                    100,
                     false
                 )
             )
