@@ -1,6 +1,5 @@
 package im.angry.auto_scroller
 
-import im.angry.auto_scroller.data.PreferencesRepository
 import im.angry.auto_scroller.overlay.FloatingButtonController
 import im.angry.auto_scroller.overlay.Command
 import android.content.Context
@@ -37,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -61,11 +59,10 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var isServiceEnabled by remember { mutableStateOf(checkServiceEnabled(context)) }
     var hasOverlay by remember { mutableStateOf(hasOverlayPermission(context)) }
-    val scrollSpeedFlow = PreferencesRepository.getScrollSpeed(context)
-    val scrollSpeed by scrollSpeedFlow.collectAsState(initial = 20)
+    val preferencesRepository = (context.applicationContext as AutoScrollerApplication).preferencesRepository
+    val scrollSpeed by preferencesRepository.scrollSpeed.collectAsState(initial = 20)
     val scrollSpeedText = remember(scrollSpeed) { scrollSpeed.toString() }
-    val keepScreenOnFlow = PreferencesRepository.getKeepScreenOn(context)
-    val keepScreenOn by keepScreenOnFlow.collectAsState(initial = true)
+    val keepScreenOn by preferencesRepository.keepScreenOn.collectAsState(initial = true)
     val isFloatingButtonVisible by FloatingButtonController.isVisible.collectAsState(initial = false)
     val scope = rememberCoroutineScope()
 
@@ -141,7 +138,7 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                                 if (num == null || num in 1..100) {
                                     scope.launch {
                                         if (num != null) {
-                                            PreferencesRepository.setScrollSpeed(context, num)
+                                            preferencesRepository.setScrollSpeed(num)
                                         }
                                     }
                                 }
@@ -160,7 +157,7 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                                 checked = keepScreenOn,
                                 onCheckedChange = { enabled ->
                                     scope.launch {
-                                        PreferencesRepository.setKeepScreenOn(context, enabled)
+                                        preferencesRepository.setKeepScreenOn(enabled)
                                     }
                                 }
                             )

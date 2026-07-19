@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityEvent
+import im.angry.auto_scroller.AutoScrollerApplication
 import im.angry.auto_scroller.data.PreferencesRepository
 import im.angry.auto_scroller.overlay.Command
 import im.angry.auto_scroller.overlay.FloatingButtonController
@@ -85,7 +86,7 @@ class AutoScrollAccessibilityService : AccessibilityService() {
         val width = displayMetrics.widthPixels.toFloat()
         val height = displayMetrics.heightPixels.toFloat()
         val centerX = width / 2f
-        val speed = PreferencesRepository.getScrollSpeed(this).first()
+        val speed = (application as AutoScrollerApplication).preferencesRepository.scrollSpeed.first()
         val distancePercent = speed * 0.5f
         val distance = height * (distancePercent / 100f)
         val startY = height * 0.5f

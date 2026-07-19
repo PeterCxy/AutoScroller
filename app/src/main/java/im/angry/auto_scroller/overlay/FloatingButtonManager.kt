@@ -1,6 +1,5 @@
 package im.angry.auto_scroller.overlay
 
-import im.angry.auto_scroller.data.PreferencesRepository
 import android.content.Context
 import android.os.Vibrator
 import android.view.Gravity
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.core.view.updateLayoutParams
+import im.angry.auto_scroller.AutoScrollerApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -20,6 +20,7 @@ class FloatingButtonManager(
     private val isActive: Flow<Boolean>,
     private val onToggle: () -> Unit
 ) {
+    private val preferencesRepository = (context.applicationContext as AutoScrollerApplication).preferencesRepository
     private var overlayView: OverlayViewWrapper? = null
     private var windowManager: WindowManager? = null
     private var isShowing = false
@@ -31,7 +32,7 @@ class FloatingButtonManager(
 
     suspend fun show() {
         if (isShowing) return
-        val (savedX, savedY) = PreferencesRepository.getButtonPosition(context).first()
+        val (savedX, savedY) = preferencesRepository.buttonPosition.first()
         buttonX = savedX.toFloat()
         buttonY = savedY.toFloat()
 
@@ -47,12 +48,12 @@ class FloatingButtonManager(
         }
         this.overlayView = overlayView
 
-        val keepScreenOn = PreferencesRepository.getKeepScreenOn(context).first()
+        val keepScreenOn = preferencesRepository.keepScreenOn.first()
 
         overlayView.setContent {
             FloatingButtonContent(
                 isActive = isActive,
-                speed = PreferencesRepository.getScrollSpeed(context),
+                speed = preferencesRepository.scrollSpeed,
                 onToggle = onToggle,
                 onDrag = { deltaX, deltaY ->
                     buttonX += deltaX
@@ -69,8 +70,7 @@ class FloatingButtonManager(
                 },
                 onDragEnd = {
                     scope.launch {
-                        PreferencesRepository.setButtonPosition(
-                            context,
+                        preferencesRepository.setButtonPosition(
                             buttonX.toDouble(),
                             buttonY.toDouble()
                         )
@@ -78,7 +78,7 @@ class FloatingButtonManager(
                 },
                 onSpeedChange = { newSpeed ->
                     scope.launch {
-                        PreferencesRepository.setScrollSpeed(context, newSpeed)
+                        preferencesRepository.setScrollSpeed(newSpeed)
                     }
                     vibrator.vibrate(
                         android.os.VibrationEffect.createOneShot(
