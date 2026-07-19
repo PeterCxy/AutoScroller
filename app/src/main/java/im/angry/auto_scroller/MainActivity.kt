@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,6 +64,8 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
     val scrollSpeedFlow = PreferencesRepository.getScrollSpeed(context)
     val scrollSpeed by scrollSpeedFlow.collectAsState(initial = 20)
     val scrollSpeedText = remember(scrollSpeed) { scrollSpeed.toString() }
+    val keepScreenOnFlow = PreferencesRepository.getKeepScreenOn(context)
+    val keepScreenOn by keepScreenOnFlow.collectAsState(initial = true)
     val isFloatingButtonVisible by FloatingButtonController.isVisible.collectAsState(initial = false)
     val scope = rememberCoroutineScope()
 
@@ -143,6 +147,21 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Text("Keep screen on")
+                            Switch(
+                                checked = keepScreenOn,
+                                onCheckedChange = { enabled ->
+                                    scope.launch {
+                                        PreferencesRepository.setKeepScreenOn(context, enabled)
+                                    }
+                                }
+                            )
+                        }
                         Button(
                             onClick = {
                                 scope.launch {

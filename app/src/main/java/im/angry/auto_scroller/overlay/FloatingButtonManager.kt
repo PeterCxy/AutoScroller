@@ -47,6 +47,8 @@ class FloatingButtonManager(
         }
         this.overlayView = overlayView
 
+        val keepScreenOn = PreferencesRepository.getKeepScreenOn(context).first()
+
         overlayView.setContent {
             FloatingButtonContent(
                 isActive = isActive,
@@ -97,7 +99,8 @@ class FloatingButtonManager(
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                     or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                    or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                    or if (keepScreenOn) WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON else 0,
             android.graphics.PixelFormat.TRANSLUCENT
         )
 
