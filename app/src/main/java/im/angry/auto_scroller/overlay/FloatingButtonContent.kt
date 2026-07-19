@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,7 +29,6 @@ import im.angry.auto_scroller.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
-import androidx.core.graphics.toColorInt
 
 @Composable
 fun FloatingButtonContent(
@@ -64,7 +64,7 @@ fun FloatingButtonContent(
         modifier = modifier
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
-            .background(ComposeColor("#6200EE".toColorInt()))
+            .background(MaterialTheme.colorScheme.primary)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onLongPress = {
@@ -134,7 +134,7 @@ fun FloatingButtonContent(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.Text(
                     text = currentSpeed.toString(),
-                    color = ComposeColor.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontSize = 20.sp,
                     textAlign = TextAlign.Center
                 )

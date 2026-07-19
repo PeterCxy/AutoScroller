@@ -6,6 +6,8 @@ import android.os.VibratorManager
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.core.content.getSystemService
@@ -50,46 +52,53 @@ class FloatingButtonManager(
         val keepScreenOn = preferencesRepository.keepScreenOn.first()
 
         overlayView.setContent {
-            FloatingButtonContent(
-                isActive = isActive,
-                speed = preferencesRepository.scrollSpeed,
-                onToggle = onToggle,
-                onDrag = { deltaX, deltaY ->
-                    buttonX += deltaX
-                    buttonY += deltaY
-                    val params = overlayView.layoutParams as WindowManager.LayoutParams
-                    params.x = buttonX.toInt()
-                    params.y = buttonY.toInt()
-                    windowManager.updateViewLayout(overlayView, params)
-                },
-                onDragStart = {
-                    vibrator.vibrate(
-                        android.os.VibrationEffect.createOneShot(50, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+            MaterialTheme {
+                Surface {
+                    FloatingButtonContent(
+                        isActive = isActive,
+                        speed = preferencesRepository.scrollSpeed,
+                        onToggle = onToggle,
+                        onDrag = { deltaX, deltaY ->
+                            buttonX += deltaX
+                            buttonY += deltaY
+                            val params = overlayView.layoutParams as WindowManager.LayoutParams
+                            params.x = buttonX.toInt()
+                            params.y = buttonY.toInt()
+                            windowManager.updateViewLayout(overlayView, params)
+                        },
+                        onDragStart = {
+                            vibrator.vibrate(
+                                android.os.VibrationEffect.createOneShot(
+                                    50,
+                                    android.os.VibrationEffect.DEFAULT_AMPLITUDE
+                                )
+                            )
+                        },
+                        onDragEnd = {
+                            scope.launch {
+                                preferencesRepository.setButtonPosition(
+                                    buttonX.toDouble(),
+                                    buttonY.toDouble()
+                                )
+                            }
+                        },
+                        onSpeedChange = { newSpeed ->
+                            scope.launch {
+                                preferencesRepository.setScrollSpeed(newSpeed)
+                            }
+                            vibrator.vibrate(
+                                android.os.VibrationEffect.createOneShot(
+                                    10,
+                                    android.os.VibrationEffect.EFFECT_TICK
+                                )
+                            )
+                        },
+                        modifier = androidx.compose.ui.Modifier
+                            .size(80.dp)
+                            .padding(16.dp)
                     )
-                },
-                onDragEnd = {
-                    scope.launch {
-                        preferencesRepository.setButtonPosition(
-                            buttonX.toDouble(),
-                            buttonY.toDouble()
-                        )
-                    }
-                },
-                onSpeedChange = { newSpeed ->
-                    scope.launch {
-                        preferencesRepository.setScrollSpeed(newSpeed)
-                    }
-                    vibrator.vibrate(
-                        android.os.VibrationEffect.createOneShot(
-                            10,
-                            android.os.VibrationEffect.EFFECT_TICK
-                        )
-                    )
-                },
-                modifier = androidx.compose.ui.Modifier
-                    .size(80.dp)
-                    .padding(16.dp)
-            )
+                }
+            }
         }
 
         val layoutParams = WindowManager.LayoutParams(
