@@ -19,9 +19,6 @@ This file guides future AI agents (and human developers) working on the **AutoSc
 - ✅ **Phase 3**: Floating overlay button (show/hide, drag with position persistence, tap toggle, haptic feedback, icons)
 - ✅ **Phase 4**: Accessibility Service scroll logic (tuned `dispatchGesture` loop, speed preference wired)
 - ✅ **Phase 5**: Speed controls (DataStore-backed 1–100 integer, editable in MainActivity and via floating button drag gesture)
-- 🔲 **Phase 6**: Edge cases and robustness
-- 🔲 **Phase 7**: Permissions & manifest finalization
-- 🔲 **Phase 8**: Testing and polish
 
 ## Key Files
 - `app/src/main/java/im/angry/auto_scroller/MainActivity.kt` - Entry point with Compose UI for enabling service

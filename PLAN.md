@@ -55,9 +55,7 @@ im.angry.auto_scroller/
 - ✅ **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
 - ✅ **Phase 3**: Floating overlay button (show/hide, drag, position persistence, service toggle, icons)
 - ✅ **Phase 4**: Accessibility Service scroll logic (`dispatchGesture` with tuned parameters, speed preference)
-- 🔲 **Phase 5**: Edge cases and robustness
-- 🔲 **Phase 6**: Permissions & manifest finalization
-- 🔲 **Phase 7**: Testing and polish
+- ✅ **Phase 5**: Speed controls (DataStore-backed 1–100 integer, editable in MainActivity and via floating button drag gesture)
 
 ## Detailed Implementation Plan
 
@@ -171,46 +169,6 @@ The service must exist for Android to let the user enable it. But we don't imple
   - While adjusting, button shows current speed as **white text** instead of icon
   - Small **10ms vibrator pulse** on every speed change
 
-### Phase 6: Edge Cases & Robustness
-- [ ] Handle app switching - if target app closes or becomes inaccessible, pause scrolling
-- [ ] Handle permission revocation - detect when service is disabled
-- [ ] Handle overlay removal by system - re-show if needed
-- [ ] Battery optimization - use efficient timing (Handler or coroutines with delays)
-- [ ] Accessibility service timeout - keep service responsive
-- [ ] Multiple scrollable areas - pick the one under the floating button or most recently focused
-- [ ] Secure (locked) screens - should not scroll
-- [ ] Service runs as foreground with notification on newer Android versions
-
-### Phase 7: Permissions & Manifest Finalization
-**AndroidManifest.xml** additions:
-- [ ] `<service>` for `AutoScrollAccessibilityService`
-  - `android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"`
-  - `<meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibilityservice"/>`
-- [x] Create `res/xml/accessibilityservice.xml`:
-  - Configure `canRetrieveWindowContent`, `canPerformGestures`, `accessibilityFlags`
-  - Set `notificationTimeout` and other service properties
-- [ ] `POST_NOTIFICATIONS` permission (for foreground notification)
-- [ ] `SYSTEM_ALERT_WINDOW` permission (if using `TYPE_APPLICATION_OVERLAY` fallback)
-
-### Phase 8: Testing & Polish
-- [ ] Test on various apps: Chrome, Play Store, Settings, social media apps
-- [ ] Test RecyclerView scrolling
-- [ ] Test WebView scrolling
-- [ ] Test horizontal scrolling (e.g., carousels)
-- [ ] Test floating button interaction over different app backgrounds
-- [ ] Test gesture sensitivity and responsiveness
-- [ ] Add onboarding screen explaining the feature
-- [ ] Polish animations and transitions
-
-## Implementation Order (Revised)
-1. ~~Phase 1~~: Project setup (Compose, dependencies) ✅
-2. ~~Phase 2~~: MainActivity + Accessibility Service setup flow ✅
-3. ~~Phase 3~~: Floating overlay button ✅
-4. ~~~~~Phase 4~~: Accessibility Service scroll logic ✅
-5. ~~~~~Phase 5~~: Speed controls ✅
-6. **Phase 6**: Edge cases and robustness
-7. **Phase 7**: Permissions & manifest finalization
-8. **Phase 8**: Testing and polish
 
 ## Open Questions / Decisions
 - Should we use `dispatchGesture()` exclusively or also try `ACTION_SCROLL_FORWARD`? → Hybrid recommended
