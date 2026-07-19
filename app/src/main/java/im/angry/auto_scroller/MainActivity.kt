@@ -117,16 +117,19 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
 
                 if (isServiceEnabled) {
                     if (!hasOverlay) {
-                        Button(onClick = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                        android.net.Uri.parse("package:${context.packageName}")
+                        Button(
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                            android.net.Uri.parse("package:${context.packageName}")
+                                        )
                                     )
-                                )
-                            }
-                        }) {
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text("Grant Overlay Permission")
                         }
                     } else {
