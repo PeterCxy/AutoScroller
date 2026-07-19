@@ -57,9 +57,10 @@ im.angry.auto_scroller/
 3. **OverlayViewWrapper** - Custom `FrameLayout` implementing `LifecycleOwner`, `ViewModelStoreOwner`, `SavedStateRegistryOwner` so `ComposeView` works inside `WindowManager`.
 4. **Gesture Detection** - Tap to toggle scroll; long-press + drag to reposition (with haptic); long-press + flick to hide; drag end saves position (skipped on fling-to-hide).
 5. **Speed Adjustment** - Drag up/down on button (after 40dp dead zone) to change speed; shows speed as text during adjustment; 10ms vibrator pulse on change.
-6. **Speed Preference** - Integer 1–100 stored in DataStore; each increment = 0.05% of screen height per gesture.
-7. **FloatingButtonController** - Singleton with `StateFlow` (visibility) + `SharedFlow` (commands) for Activity↔Service IPC.
-8. **Fling-to-Hide** - Fast flick (≥50 ms, ≥100 px, ≥1.5 px/ms avg velocity) in drag mode hides the button without persisting the new position.
+6. **Speed Preference** - Integer 1–100 stored in DataStore; each increment = 0.1% of screen height per gesture.
+7. **Adaptive Delay** - Swipes smaller than 2% of screen height are not detectable by the system, so the physical swipe is capped at 2% and the inter-gesture delay is scaled up proportionally to keep effective scroll speed consistent. `dispatchScrollGesture()` returns the computed delay.
+8. **FloatingButtonController** - Singleton with `StateFlow` (visibility) + `SharedFlow` (commands) for Activity↔Service IPC.
+9. **Fling-to-Hide** - Fast flick (≥50 ms, ≥100 px, ≥1.5 px/ms avg velocity) in drag mode hides the button without persisting the new position.
 
 ## Implementation Guidelines
 - Keep `AccessibilityService` responsive; offload work to coroutines.

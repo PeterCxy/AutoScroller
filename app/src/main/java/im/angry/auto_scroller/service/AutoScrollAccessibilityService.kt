@@ -71,8 +71,8 @@ class AutoScrollAccessibilityService : AccessibilityService() {
                 if (active) {
                     scrollJob = scope.launch {
                         while (isActive) {
-                            dispatchScrollGesture()
-                            delay(1000.milliseconds)
+                            val delayMs = dispatchScrollGesture()
+                            delay(delayMs.milliseconds)
                         }
                     }
                 }
@@ -80,17 +80,23 @@ class AutoScrollAccessibilityService : AccessibilityService() {
         }
     }
 
-    private suspend fun dispatchScrollGesture() {
+    private suspend fun dispatchScrollGesture(): Long {
         val displayMetrics = resources.displayMetrics
         val width = displayMetrics.widthPixels.toFloat()
         val height = displayMetrics.heightPixels.toFloat()
         val centerX = width / 2f
         val speed = (application as AutoScrollerApplication).preferencesRepository.scrollSpeed.first()
-        // We want a coefficient for scaling speed such that increments in speed give us the most
-        // granular changes in scroll speed. 0.25% of screen height is about what is barely detectable
-        // on most devices.
-        val distancePercent = speed * 0.25f
-        val distance = height * (distancePercent / 100f)
+        val desiredDistancePercent = speed * SCROLL_SPEED_COEFFICIENT
+        // If the desired swipe is too small for the system to detect, cap the physical distance
+        // at the minimum effective amount and stretch the delay so the effective scroll speed
+        // stays the same.
+        val cappedDistancePercent = maxOf(desiredDistancePercent, MIN_EFFECTIVE_DISTANCE_PERCENT)
+        val distance = height * (cappedDistancePercent / 100f)
+        val delayMs = if (desiredDistancePercent > MIN_EFFECTIVE_DISTANCE_PERCENT) {
+            DEFAULT_SCROLL_DELAY_MS
+        } else {
+            (DEFAULT_SCROLL_DELAY_MS * (MIN_EFFECTIVE_DISTANCE_PERCENT / desiredDistancePercent)).toLong()
+        }
         val startY = height * 0.5f
         val endY = startY - distance
 
@@ -115,6 +121,7 @@ class AutoScrollAccessibilityService : AccessibilityService() {
             null,
             null
         )
+        return delayMs
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -149,5 +156,11 @@ class AutoScrollAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "AutoScrollService"
+
+        /** Each speed-step contributes this fraction of screen height per gesture. */
+        const val SCROLL_SPEED_COEFFICIENT: Float = 0.1f
+        /** Minimum swipe distance (% of screen height) for the system to detect the gesture. */
+        const val MIN_EFFECTIVE_DISTANCE_PERCENT: Float = 2f
+        const val DEFAULT_SCROLL_DELAY_MS: Long = 1000
     }
 }

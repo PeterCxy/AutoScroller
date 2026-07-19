@@ -146,13 +146,14 @@ The service must exist for Android to let the user enable it. But we don't imple
 **Current Implementation**:
 - [x] Constant-speed scrolling via `dispatchGesture()` with tuned parameters
 - [x] Stroke duration: **900ms** (long enough for system to reliably detect swipe)
-- [x] Interval: **1000ms** between gestures
-- [x] Distance: `speed * 0.5f` percent of screen height per gesture (speed 1–100 from preferences)
+- [x] Default interval: **1000ms** between gestures; adaptively increased when swipe distance is small
+- [x] Distance: `speed * 0.1f` percent of screen height per gesture (speed 1–100 from preferences)
+- [x] Minimum effective swipe distance: **2%** of screen height; if the computed distance is smaller, the physical swipe is capped at 2% and the delay is scaled up proportionally so effective scroll speed stays consistent
+- [x] `dispatchScrollGesture()` returns `Long` — the delay (ms) the caller should wait before the next gesture; speed is read fresh from DataStore on every call so mid-scroll speed changes take effect immediately
 - [x] `MutableStateFlow<Boolean> isScrollingActive` exposed by the service
 - [x] Floating button `isActive` flow is wired directly to this state
 - [x] Tap toggles `isScrollingActive.value`
 - [x] Coroutine loop: `while (isActive)` checks `Job.isActive` so rapid toggles cancel old jobs cleanly
-- [x] Speed persisted in DataStore and read fresh on every gesture
 - [ ] Future: detect actual scrollable node and prefer `ACTION_SCROLL_FORWARD`/`ACTION_SCROLL_BACKWARD`
 
 ### Phase 5: Speed Controls ✅ COMPLETE
@@ -160,7 +161,7 @@ The service must exist for Android to let the user enable it. But we don't imple
 
 **Current Implementation**:
 - [x] Speed is an integer 1–100 stored in DataStore (`scroll_speed` key)
-- [x] Every increment of 1 = 0.05% of screen height per gesture
+- [x] Every increment of 1 = 0.1% of screen height per gesture (before the 2% minimum-distance cap)
 - [x] `MainActivity` shows an `OutlinedTextField` to edit speed when service is enabled and overlay permission granted
 - [x] Input filters to digits only, clamps to 1–100, persists immediately
 - [x] Service reads speed fresh from DataStore on every `dispatchScrollGesture()` call
