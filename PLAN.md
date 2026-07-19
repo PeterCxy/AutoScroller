@@ -10,7 +10,7 @@
 4. A small floating button appears on screen
 5. User taps the floating button to start/pause auto-scrolling
 6. User drags up/down or left/right on the floating button to adjust scroll speed
-7. User long-presses the floating button to hide it (it can be shown again from the notification or app)
+7. User long-presses + drags to reposition the button, or long-presses + flicks to hide it quickly (it can be shown again from the app)
 8. User can stop the service from the app or notification
 
 ## Tech Stack
@@ -56,6 +56,7 @@ im.angry.auto_scroller/
 - ✅ **Phase 3**: Floating overlay button (show/hide, drag, position persistence, service toggle, icons)
 - ✅ **Phase 4**: Accessibility Service scroll logic (`dispatchGesture` with tuned parameters, speed preference)
 - ✅ **Phase 5**: Speed controls (DataStore-backed 1–100 integer, editable in MainActivity and via floating button drag gesture)
+- ✅ **Phase 6**: Fling-to-hide (fast flick in drag mode dismisses the floating button without opening the app)
 
 ## Detailed Implementation Plan
 
@@ -168,6 +169,21 @@ The service must exist for Android to let the user enable it. But we don't imple
   - Swipe **up** increments speed, swipe **down** decrements it
   - While adjusting, button shows current speed as **white text** instead of icon
   - Small **10ms vibrator pulse** on every speed change
+
+### Phase 6: Fling-to-Hide ✅ COMPLETE
+**Files**: `overlay/FloatingButtonContent.kt`, `overlay/FloatingButtonManager.kt`, `MainActivity.kt`
+
+**Motivation**: Users needed a quick way to dismiss the floating button without opening the app. A dedicated fling gesture in drag mode provides this without conflicting with normal repositioning drags.
+
+**Implementation**:
+- [x] `FloatingButtonContent` tracks cumulative drag distance (px) and drag start timestamp during drag-mode gestures
+- [x] On `onDragEnd`, evaluates three criteria before hiding:
+  - Duration ≥ 50 ms (excludes micro-taps)
+  - Total distance ≥ 100 px (excludes tiny wiggles)
+  - Average velocity ≥ 1.5 px/ms (~1.5× screen-height/sec on 1080p)
+- [x] When criteria are met, fires `onFlingHide` callback instead of `onDragEnd` — so position is **not** saved to DataStore
+- [x] `FloatingButtonManager` passes `onFlingHide` lambda that sends `Command.Hide` via `FloatingButtonController`
+- [x] `MainActivity` tips text updated to document the new gesture: "Long-press + flick to hide • Long-press + drag to move • Swipe up/down to adjust speed • Tap to start/stop"
 
 
 ## Open Questions / Decisions

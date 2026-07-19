@@ -19,6 +19,7 @@ This file guides future AI agents (and human developers) working on the **AutoSc
 - ✅ **Phase 3**: Floating overlay button (show/hide, drag with position persistence, tap toggle, haptic feedback, icons)
 - ✅ **Phase 4**: Accessibility Service scroll logic (tuned `dispatchGesture` loop, speed preference wired)
 - ✅ **Phase 5**: Speed controls (DataStore-backed 1–100 integer, editable in MainActivity and via floating button drag gesture)
+- ✅ **Phase 6**: Fling-to-hide (fast flick in drag mode dismisses the floating button without opening the app)
 
 ## Key Files
 - `app/src/main/java/im/angry/auto_scroller/MainActivity.kt` - Entry point with Compose UI for enabling service
@@ -54,10 +55,11 @@ im.angry.auto_scroller/
 1. **AccessibilityService** - The backbone. Uses `dispatchGesture()` with tuned parameters (900ms stroke, 1s interval) to perform reliable scroll gestures.
 2. **TYPE_APPLICATION_OVERLAY** - Window type for the floating button (requires `SYSTEM_ALERT_WINDOW`).
 3. **OverlayViewWrapper** - Custom `FrameLayout` implementing `LifecycleOwner`, `ViewModelStoreOwner`, `SavedStateRegistryOwner` so `ComposeView` works inside `WindowManager`.
-4. **Gesture Detection** - Tap to toggle scroll, long-press + drag to reposition (with haptic), drag end saves position.
+4. **Gesture Detection** - Tap to toggle scroll; long-press + drag to reposition (with haptic); long-press + flick to hide; drag end saves position (skipped on fling-to-hide).
 5. **Speed Adjustment** - Drag up/down on button (after 40dp dead zone) to change speed; shows speed as text during adjustment; 10ms vibrator pulse on change.
 6. **Speed Preference** - Integer 1–100 stored in DataStore; each increment = 0.05% of screen height per gesture.
 7. **FloatingButtonController** - Singleton with `StateFlow` (visibility) + `SharedFlow` (commands) for Activity↔Service IPC.
+8. **Fling-to-Hide** - Fast flick (≥50 ms, ≥100 px, ≥1.5 px/ms avg velocity) in drag mode hides the button without persisting the new position.
 
 ## Implementation Guidelines
 - Keep `AccessibilityService` responsive; offload work to coroutines.

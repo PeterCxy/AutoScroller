@@ -67,6 +67,11 @@ class FloatingButtonManager(
                             params.y = buttonY.toInt()
                             windowManager.updateViewLayout(overlayView, params)
                         },
+                        onFlingHide = {
+                            scope.launch {
+                                FloatingButtonController.send(Command.Hide)
+                            }
+                        },
                         onDragStart = {
                             vibrator.vibrate(
                                 android.os.VibrationEffect.createOneShot(
