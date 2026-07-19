@@ -4,7 +4,6 @@ import im.angry.auto_scroller.overlay.FloatingButtonController
 import im.angry.auto_scroller.overlay.Command
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -37,6 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,7 +60,7 @@ class MainActivity : ComponentActivity() {
 fun ServiceSetupScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var isServiceEnabled by remember { mutableStateOf(checkServiceEnabled(context)) }
-    var hasOverlay by remember { mutableStateOf(hasOverlayPermission(context)) }
+    var hasOverlay by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     val preferencesRepository = (context.applicationContext as AutoScrollerApplication).preferencesRepository
     val scrollSpeed by preferencesRepository.scrollSpeed.collectAsState(initial = 20)
     val scrollSpeedText = remember(scrollSpeed) { scrollSpeed.toString() }
@@ -69,12 +71,10 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
-        val observer = object : androidx.lifecycle.LifecycleEventObserver {
-            override fun onStateChanged(source: androidx.lifecycle.LifecycleOwner, event: androidx.lifecycle.Lifecycle.Event) {
-                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                    isServiceEnabled = checkServiceEnabled(context)
-                    hasOverlay = hasOverlayPermission(context)
-                }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                isServiceEnabled = checkServiceEnabled(context)
+                hasOverlay = Settings.canDrawOverlays(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -116,14 +116,12 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                     if (!hasOverlay) {
                         Button(
                             onClick = {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                    context.startActivity(
-                                        Intent(
-                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                            android.net.Uri.parse("package:${context.packageName}")
-                                        )
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        "package:${context.packageName}".toUri()
                                     )
-                                }
+                                )
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -177,7 +175,6 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                         onClick = {
                             context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                         },
-                        enabled = !isServiceEnabled
                     ) {
                         Text("Enable Service")
                     }
@@ -185,7 +182,7 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
             }
         }
         if (isServiceEnabled && hasOverlay) {
-            androidx.compose.material3.Text(
+            Text(
                 text = "Long-press drag to move • Swipe up/down to adjust speed • Tap to start/stop",
                 style = MaterialTheme.typography.bodySmall,
                 color = androidx.compose.ui.graphics.Color.Gray,
@@ -204,12 +201,4 @@ private fun checkServiceEnabled(context: Context): Boolean {
     ) ?: return false
     val expectedComponent = "${context.packageName}/${im.angry.auto_scroller.service.AutoScrollAccessibilityService::class.java.name}"
     return enabledServices.contains(expectedComponent)
-}
-
-private fun hasOverlayPermission(context: Context): Boolean {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        Settings.canDrawOverlays(context)
-    } else {
-        true
-    }
 }

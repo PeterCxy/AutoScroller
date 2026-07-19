@@ -1,6 +1,5 @@
 package im.angry.auto_scroller.overlay
 
-import android.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -29,17 +28,18 @@ import im.angry.auto_scroller.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
+import androidx.core.graphics.toColorInt
 
 @Composable
 fun FloatingButtonContent(
+    modifier: Modifier = Modifier,
     isActive: Flow<Boolean>,
     speed: Flow<Int>,
     onToggle: () -> Unit,
     onDrag: (deltaX: Float, deltaY: Float) -> Unit,
     onDragStart: (() -> Unit)? = null,
     onDragEnd: (() -> Unit)? = null,
-    onSpeedChange: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    onSpeedChange: (Int) -> Unit
 ) {
     val isActiveState by isActive.collectAsState(initial = false)
     val currentSpeed by speed.collectAsState(initial = 20)
@@ -64,7 +64,7 @@ fun FloatingButtonContent(
         modifier = modifier
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
-            .background(ComposeColor(Color.parseColor("#6200EE")))
+            .background(ComposeColor("#6200EE".toColorInt()))
             .pointerInput(Unit) {
                 detectTapGestures(
                     onLongPress = {
@@ -79,7 +79,7 @@ fun FloatingButtonContent(
                             if (!isDragging && !isSpeedAdjusting) {
                                 onToggle()
                             }
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             // Gesture was cancelled
                         }
                     }

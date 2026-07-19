@@ -2,13 +2,11 @@ package im.angry.auto_scroller.service
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.annotation.SuppressLint
 import android.graphics.Path
-import android.os.SystemClock
 import android.util.Log
-import android.view.MotionEvent
 import android.view.accessibility.AccessibilityEvent
 import im.angry.auto_scroller.AutoScrollerApplication
-import im.angry.auto_scroller.data.PreferencesRepository
 import im.angry.auto_scroller.overlay.Command
 import im.angry.auto_scroller.overlay.FloatingButtonController
 import im.angry.auto_scroller.overlay.FloatingButtonManager
@@ -20,10 +18,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
+@SuppressLint("AccessibilityPolicy")
 class AutoScrollAccessibilityService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var floatingButtonManager: FloatingButtonManager? = null
@@ -73,7 +72,7 @@ class AutoScrollAccessibilityService : AccessibilityService() {
                     scrollJob = scope.launch {
                         while (isActive) {
                             dispatchScrollGesture()
-                            delay(1000)
+                            delay(1000.milliseconds)
                         }
                     }
                 }

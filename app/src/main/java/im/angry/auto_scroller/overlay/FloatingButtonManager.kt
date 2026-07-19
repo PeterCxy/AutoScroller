@@ -2,12 +2,13 @@ package im.angry.auto_scroller.overlay
 
 import android.content.Context
 import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
-import androidx.core.view.updateLayoutParams
+import androidx.core.content.getSystemService
 import im.angry.auto_scroller.AutoScrollerApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +28,7 @@ class FloatingButtonManager(
     private var buttonX = 0f
     private var buttonY = 0f
     private val vibrator: Vibrator by lazy {
-        context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        context.getSystemService<VibratorManager>()!!.defaultVibrator
     }
 
     suspend fun show() {
@@ -40,11 +41,9 @@ class FloatingButtonManager(
         this.windowManager = windowManager
 
         val overlayView = OverlayViewWrapper(context) {
-            if (this.overlayView == overlayView) {
-                this.overlayView = null
-                this.windowManager = null
-                isShowing = false
-            }
+            this.overlayView = null
+            this.windowManager = null
+            isShowing = false
         }
         this.overlayView = overlayView
 
