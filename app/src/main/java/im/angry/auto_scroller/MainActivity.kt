@@ -61,7 +61,7 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
     var hasOverlay by remember { mutableStateOf(hasOverlayPermission(context)) }
     val scrollSpeedFlow = PreferencesRepository.getScrollSpeed(context)
     val scrollSpeed by scrollSpeedFlow.collectAsState(initial = 20)
-    var scrollSpeedText by remember { mutableStateOf(scrollSpeed.toString()) }
+    val scrollSpeedText = remember(scrollSpeed) { scrollSpeed.toString() }
     val isFloatingButtonVisible by FloatingButtonController.isVisible.collectAsState(initial = false)
     val scope = rememberCoroutineScope()
 
@@ -73,7 +73,6 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                 if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                     isServiceEnabled = checkServiceEnabled(context)
                     hasOverlay = hasOverlayPermission(context)
-                    scrollSpeedText = scrollSpeed.toString()
                 }
             }
         }
@@ -133,7 +132,6 @@ fun ServiceSetupScreen(modifier: Modifier = Modifier) {
                                 val filtered = newValue.filter { it.isDigit() }
                                 val num = filtered.toIntOrNull()
                                 if (num == null || num in 1..100) {
-                                    scrollSpeedText = filtered
                                     scope.launch {
                                         if (num != null) {
                                             PreferencesRepository.setScrollSpeed(context, num)
