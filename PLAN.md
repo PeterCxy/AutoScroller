@@ -157,7 +157,7 @@ The service must exist for Android to let the user enable it. But we don't imple
 - [ ] Future: detect actual scrollable node and prefer `ACTION_SCROLL_FORWARD`/`ACTION_SCROLL_BACKWARD`
 
 ### Phase 5: Speed Controls ✅ COMPLETE
-**Files**: `data/PreferencesRepository.kt`, `MainActivity.kt`, `service/AutoScrollAccessibilityService.kt`
+**Files**: `data/PreferencesRepository.kt`, `MainActivity.kt`, `service/AutoScrollAccessibilityService.kt`, `overlay/FloatingButtonContent.kt`, `overlay/FloatingButtonManager.kt`
 
 **Current Implementation**:
 - [x] Speed is an integer 1–100 stored in DataStore (`scroll_speed` key)
@@ -165,7 +165,11 @@ The service must exist for Android to let the user enable it. But we don't imple
 - [x] `MainActivity` shows an `OutlinedTextField` to edit speed when service is enabled and overlay permission granted
 - [x] Input filters to digits only, clamps to 1–100, persists immediately
 - [x] Service reads speed fresh from DataStore on every `dispatchScrollGesture()` call
-- [ ] Future: expose speed adjustment via floating button drag gestures instead of text field
+- [x] Floating button supports drag-to-adjust-speed without long-press
+  - **40dp dead zone** before speed-adjust mode activates
+  - Swipe **up** increments speed, swipe **down** decrements it
+  - While adjusting, button shows current speed as **white text** instead of icon
+  - Small **10ms vibrator pulse** on every speed change
 
 ### Phase 6: Edge Cases & Robustness
 - [ ] Handle app switching - if target app closes or becomes inaccessible, pause scrolling

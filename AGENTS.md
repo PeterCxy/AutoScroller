@@ -18,7 +18,7 @@ This file guides future AI agents (and human developers) working on the **AutoSc
 - ✅ **Phase 2**: MainActivity + Accessibility Service setup flow (enable service, show status)
 - ✅ **Phase 3**: Floating overlay button (show/hide, drag with position persistence, tap toggle, haptic feedback, icons)
 - ✅ **Phase 4**: Accessibility Service scroll logic (tuned `dispatchGesture` loop, speed preference wired)
-- ✅ **Phase 5**: Speed controls (DataStore-backed 1–100 integer, editable in MainActivity)
+- ✅ **Phase 5**: Speed controls (DataStore-backed 1–100 integer, editable in MainActivity and via floating button drag gesture)
 - 🔲 **Phase 6**: Edge cases and robustness
 - 🔲 **Phase 7**: Permissions & manifest finalization
 - 🔲 **Phase 8**: Testing and polish
@@ -58,8 +58,9 @@ im.angry.auto_scroller/
 2. **TYPE_APPLICATION_OVERLAY** - Window type for the floating button (requires `SYSTEM_ALERT_WINDOW`).
 3. **OverlayViewWrapper** - Custom `FrameLayout` implementing `LifecycleOwner`, `ViewModelStoreOwner`, `SavedStateRegistryOwner` so `ComposeView` works inside `WindowManager`.
 4. **Gesture Detection** - Tap to toggle scroll, long-press + drag to reposition (with haptic), drag end saves position.
-5. **Speed Preference** - Integer 1–100 stored in DataStore; each increment = 0.05% of screen height per gesture.
-6. **FloatingButtonController** - Singleton with `StateFlow` (visibility) + `SharedFlow` (commands) for Activity↔Service IPC.
+5. **Speed Adjustment** - Drag up/down on button (after 40dp dead zone) to change speed; shows speed as text during adjustment; 10ms vibrator pulse on change.
+6. **Speed Preference** - Integer 1–100 stored in DataStore; each increment = 0.05% of screen height per gesture.
+7. **FloatingButtonController** - Singleton with `StateFlow` (visibility) + `SharedFlow` (commands) for Activity↔Service IPC.
 
 ## Implementation Guidelines
 - Keep `AccessibilityService` responsive; offload work to coroutines.
