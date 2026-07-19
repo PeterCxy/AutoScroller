@@ -50,6 +50,7 @@ class FloatingButtonManager(
         overlayView.setContent {
             FloatingButtonContent(
                 isActive = isActive,
+                speed = PreferencesRepository.getScrollSpeed(context),
                 onToggle = onToggle,
                 onDrag = { deltaX, deltaY ->
                     buttonX += deltaX
@@ -72,6 +73,17 @@ class FloatingButtonManager(
                             buttonY.toDouble()
                         )
                     }
+                },
+                onSpeedChange = { newSpeed ->
+                    scope.launch {
+                        PreferencesRepository.setScrollSpeed(context, newSpeed)
+                    }
+                    vibrator.vibrate(
+                        android.os.VibrationEffect.createOneShot(
+                            10,
+                            android.os.VibrationEffect.EFFECT_TICK
+                        )
+                    )
                 },
                 modifier = androidx.compose.ui.Modifier
                     .size(80.dp)

@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,25 +26,38 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
 import im.angry.auto_scroller.R
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun FloatingButtonContent(
     isActive: Flow<Boolean>,
+    speed: Flow<Int>,
     onToggle: () -> Unit,
     onDrag: (deltaX: Float, deltaY: Float) -> Unit,
     onDragStart: (() -> Unit)? = null,
     onDragEnd: (() -> Unit)? = null,
+    onSpeedChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isActiveState by isActive.collectAsState(initial = false)
+    val currentSpeed by speed.collectAsState(initial = 20)
     var isDragging by remember { mutableStateOf(false) }
+    var isSpeedAdjusting by remember { mutableStateOf(false) }
+    var cumulativeDyDp by remember { mutableStateOf(0f) }
+    var speedAdjustStartY by remember { mutableStateOf(0f) }
+    var speedAdjustStartSpeed by remember { mutableStateOf(currentSpeed) }
 
     val iconRes = when {
+        isSpeedAdjusting -> 0
         isDragging -> R.drawable.ic_drag_pan
         isActiveState -> R.drawable.ic_pause
         else -> R.drawable.ic_play_arrow
     }
+
+    val density = LocalDensity.current
+    val deadZoneDp = 40f
 
     Box(
         contentAlignment = Alignment.Center,
@@ -60,7 +76,7 @@ fun FloatingButtonContent(
                     onPress = {
                         try {
                             awaitRelease()
-                            if (!isDragging) {
+                            if (!isDragging && !isSpeedAdjusting) {
                                 onToggle()
                             }
                         } catch (e: Exception) {
@@ -71,23 +87,64 @@ fun FloatingButtonContent(
             }
             .pointerInput(Unit) {
                 detectDragGestures(
+                    onDragStart = {
+                        cumulativeDyDp = 0f
+                        speedAdjustStartY = 0f
+                        speedAdjustStartSpeed = currentSpeed
+                    },
                     onDrag = { change, dragAmount ->
+                        change.consume()
+                        val dragAmountDp = with(density) { dragAmount.y.toDp().value }
+                        cumulativeDyDp += dragAmountDp
+
                         if (isDragging) {
-                            change.consume()
                             onDrag(dragAmount.x, dragAmount.y)
+                        } else if (!isSpeedAdjusting) {
+                            if (abs(cumulativeDyDp) > deadZoneDp) {
+                                isSpeedAdjusting = true
+                                speedAdjustStartY = cumulativeDyDp
+                                speedAdjustStartSpeed = currentSpeed
+                            }
+                        } else {
+                            val totalDeltaDp = cumulativeDyDp - speedAdjustStartY
+                            val speedDelta = (-totalDeltaDp).roundToInt()
+                            val newSpeed = (speedAdjustStartSpeed + speedDelta).coerceIn(1, 100)
+                            onSpeedChange(newSpeed)
                         }
                     },
                     onDragEnd = {
-                        isDragging = false
-                        onDragEnd?.invoke()
+                        if (isDragging) {
+                            isDragging = false
+                            onDragEnd?.invoke()
+                        } else if (isSpeedAdjusting) {
+                            isSpeedAdjusting = false
+                        }
+                    },
+                    onDragCancel = {
+                        if (isDragging) {
+                            isDragging = false
+                        } else if (isSpeedAdjusting) {
+                            isSpeedAdjusting = false
+                        }
                     }
                 )
             }
     ) {
-        androidx.compose.foundation.Image(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(40.dp)
-        )
+        if (isSpeedAdjusting) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Text(
+                    text = currentSpeed.toString(),
+                    color = ComposeColor.White,
+                    fontSize = 20.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            androidx.compose.foundation.Image(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(40.dp)
+            )
+        }
     }
 }
