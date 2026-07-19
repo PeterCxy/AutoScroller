@@ -11,4 +11,4 @@ Optionally the floating button can also keep the screen on, or not, depending on
 
 Note that scrolling is implemented by simulating swipe gesture near the center of the screen, so make sure your scrollable content takes up _most_ of the visible content on screen. Otherwise obviously this wouldn't work.
 
-This is all that I need from an app like this, so there probably won't be a lot of new features unless I need them.
+This is all that I need from an app like this, so there probably won't be a lot of new features unless I need them. Also, do whatever you like with the code if you find it useful in anyway, I don't care. This is licensed under WTFPL.
