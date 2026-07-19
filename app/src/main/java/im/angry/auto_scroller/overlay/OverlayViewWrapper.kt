@@ -24,6 +24,8 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
  * or SavedStateRegistry attached to them by default. This wrapper provides those scopes,
  * enabling full Jetpack Compose support (including `viewModel()` and `rememberSaveable`)
  * within a floating window.
+ *
+ * Mostly from <https://github.com/YazanAesmael/JetOverlay/blob/main/jetoverlay/src/main/java/com/yazan/jetoverlay/internal/OverlayViewWrapper.kt>
  */
 internal open class OverlayViewWrapper(
     context: Context,
