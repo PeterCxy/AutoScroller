@@ -13,4 +13,4 @@ Note that scrolling is implemented by simulating swipe gesture near the center o
 
 This is all that I need from an app like this, so there probably won't be a lot of new features unless I need them. Also, do whatever you like with the code if you find it useful in anyway, I don't care. This is licensed under WTFPL.
 
-<img src="https://gitea.angry.im/PeterCxy/AutoScroller/media/branch/master/assets/screenshot.png">
+<img src="https://gitea.angry.im/PeterCxy/AutoScroller/raw/branch/main/assets/screenshot.png">
